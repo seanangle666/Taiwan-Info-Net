@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>shop</title>
+    <link rel="stylesheet" href="../taiwan-ai-service.css">
     <style>
         @font-face {
             font-family: "kai";
@@ -248,32 +249,6 @@
         .buy-button:active {
             transform: translateY(2px) scale(0.98);
             filter: brightness(0.9);
-        }
-
-        #uselessRobotIcon {
-            display: block;
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            width: 80px;
-            height: 80px;
-            border-radius: 100%;
-            background-color: white;
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
-            z-index: 1;
-        }
-
-        #q {
-            display: none;
-            position: fixed;
-            bottom: 60px;
-            right: 100px;
-            width: 250px;
-            height: 100px;
-        }
-
-        #uselessRobotIcon:hover+#q {
-            display: block;
         }
     </style>
     <script>
@@ -677,6 +652,7 @@
 <body>
     <img id="uselessRobotIcon" src="../aa/item/man.png" alt="robot">
     <img id="q" src="imgs/question.png" alt="question">
+    <div id="tw-ai-service-host"></div>
     <h1>
         <div style="font-family:kai;" id="TWtitle">
             <b><i>歡迎光臨~台灣購物網~~~</i></b>
@@ -713,6 +689,19 @@
         <h2>最新商品</h2>
         <p>稍等一下，商品資訊即將更新...</p>
     </div>
+    <script src="../taiwan-ai-service.js"></script>
+    <script>
+        const shopAiService = window.initTaiwanAIService({
+            containerSelector: "#tw-ai-service-host",
+            mode: "floating"
+        });
+        const shopRobotIcon = document.getElementById("uselessRobotIcon");
+        if (shopRobotIcon && shopAiService) {
+            shopRobotIcon.addEventListener("click", function () {
+                shopAiService.toggle();
+            });
+        }
+    </script>
 </body>
 
 </html>

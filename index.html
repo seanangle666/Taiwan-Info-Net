@@ -4,6 +4,7 @@
     <title>台灣價值資訊網</title>
     <meta charset="UTF-8">
     <link rel="icon" href="imgs/favicon.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="taiwan-ai-service.css" />
 
     <style>
         @font-face {
@@ -18,12 +19,20 @@
 
         body {
             font-family: 'kai';
+            margin: 8px;
         }
 
-        #nav {
+        #sidebar {
             position: absolute;
             left: 0px;
             width: 200px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        #nav {
+            width: 100%;
             font-family: 'sung' !important;
             background-color: crimson;
             color: black;
@@ -33,6 +42,13 @@
             align-items: center;
         }
 
+        #taiwan-note {
+            padding: 10px;
+            font-size: 9px;
+            line-height: 1.45;
+            color: #1a1e23;
+        }
+
         #nav img {
             width: 100%;
             height: 50px;
@@ -40,7 +56,8 @@
 
         section {
             /* position is static by default */
-            margin-left: 200px;
+            margin-left: 216px;
+            padding: 16px;
         }
 
         @keyframes blink {
@@ -68,10 +85,15 @@
 
         #TWtitle {
             background-image: linear-gradient(40deg, red, yellow, blue, purple, red);
+            overflow: hidden;
         }
 
-        #TWtitle img {
+        #TWtitle img,
+        #TWtitle canvas {
             filter: drop-shadow(5px 5px 10px white);
+            display: block;
+            width: 100%;
+            height: auto;
         }
 
         #jumpscare {
@@ -89,6 +111,8 @@
 
         #布告欄container {
             background-color: azure;
+            padding: 16px;
+            margin: 16px 0;
         }
 
         #布告欄 {
@@ -100,22 +124,25 @@
 
         #布告欄 .post {
             width: 100%;
-            border-top: black 1px solid;
-            border-bottom: black 1px solid;
+            padding: 12px;
         }
     </style>
 </head>
 
 <body background="imgs/flag.png" text="#0000FF">
+    <img id="uselessRobotIcon" src="aa/item/man.png" alt="愛台灣先生機器人">
+    <img id="q" src="shop/imgs/question.png" alt="需要台灣價值協助嗎">
     <!-- <h1>
         <div id="TWtitle">
             <b><i>歡迎光臨~台灣價值資訊網~~~</i></b>
         </div>
     </h1> -->
-    <div id="TWtitle">
-        <img src="imgs/title.png" width="100%" height="100%">
+    <div id="TWtitle" class="metal-frame" style="margin-bottom: 18px;">
+        <img id="TWtitle-img" src="imgs/title.png" width="100%" height="100%" alt="台灣價值資訊網">
+        <canvas id="TWtitle-canvas" width="140" height="16" style="display: none;" aria-label="台灣價值資訊網"></canvas>
     </div>
-    <div style="text-align: center; font-size: 18px; margin: 20px 0;">
+    <div class="metal-frame metal-plate"
+        style="text-align: center; font-size: 18px; margin: 20px 0; padding: 12px; color: #000080;">
         你是第 <span
             style="background: black; color: #00FF00; padding: 2px 8px; border: 2px inset gray; font-family: monospace;">008964</span>
         位愛台灣的熱血同胞！
@@ -124,26 +151,70 @@
     <!-- <video controls="true" autoplay="true" name="media" loop="true" hidden="true">
         <source src="media/good.mp3" type="audio/mpeg">
     </video> -->
-    <button id="unmute" style="background-color: transparent; border: none; cursor: pointer;">
+    <button id="unmute" class="metal-frame metal-frame-compact metal-plate"
+        style="cursor: pointer; padding: 6px; margin-bottom: 16px;">
         <img src="imgs/unmute.png" alt="解除靜音">
     </button>
 
-    <nav id="nav">
-        <ul>
-            <li><a href="shop/">購買台灣雞排！！</a></li>
-            <li><a href="shop/">購買台灣珍奶！！</a></li>
-            <li><a href="shop/">購買台灣小物！！</a></li>
-            <li><a href="shop/">購買台灣國旗！！</a></li>
-            <li><a href="shop/">台灣周邊！！</a></li>
-            <li><a href="shop/">台灣景物導覽！！</a></li>
-            <li><a href="summary/">台灣人口普查！！</a></li>
-            <li><a href="aa/">為什麼台灣這麼棒！！！？？？？</a></li>
-            <li><a href="aa/aa.html">台灣價值加值！！</a></li>
-        </ul>
-        <img src="imgs/20201112002423.jpg" width="50%" />
-    </nav>
-    <section>
-        <marquee scrollamount="10"><i>
+    <aside id="sidebar">
+        <nav id="nav" class="metal-frame">
+            <ul>
+                <li><a href="shop/">購買台灣雞排！！</a></li>
+                <li><a href="shop/">購買台灣珍奶！！</a></li>
+                <li><a href="shop/">購買台灣小物！！</a></li>
+                <li><a href="shop/">購買台灣國旗！！</a></li>
+                <li><a href="shop/">台灣周邊！！</a></li>
+                <li><a href="shop/">台灣景物導覽！！</a></li>
+                <li><a href="summary/">台灣人口普查！！</a></li>
+                <li><a href="aa/">為什麼台灣這麼棒！！！？？？？</a></li>
+                <li><a href="aa/aa.html">台灣價值加值！！</a></li>
+            </ul>
+        </nav>
+        <div id="taiwan-note" class="metal-frame metal-frame-compact metal-plate">
+            # 🇹🇼 台灣價值不是選擇，而是一種生活態度！🇹🇼
+
+            各位親愛的台灣同胞、民主先進、自由鬥士，以及所有正在使用本網站的熱血公民：
+
+            你知道什麼是台灣價值嗎？
+
+            台灣價值，不只是一種理念，更是一種深入骨髓、融入血液、刻在 DNA
+            裡面的精神認同！從清晨第一杯珍珠奶茶，到深夜最後一份鹹酥雞；從總統府前莊嚴的旗海，到巷口早餐店老闆親切的一句「帥哥，今天一樣嗎？」這些看似平凡的日常，都是台灣價值最真實的體現！
+
+            本網站秉持「民主、自由、繁榮、進步、雞排要加辣」五大核心原則，致力於打造全國首屈一指的台灣價值數位資訊整合平台。透過最先進的雲端運算技術、最嚴謹的民主治理架構，以及最純正的本土意識，我們將全面提升國民的台灣價值濃度，讓每一位公民都能夠在數位時代中，找到屬於自己的民主定位！
+
+            有人問：台灣價值可以量化嗎？
+
+            答案是肯定的！
+
+            根據本網站自主研發的「全民台灣價值智慧評估系統」，我們已經成功建立一套跨領域、多維度、全方位的價值分析模型。系統將依據您的日常行為、文化認同、消費習慣及網路瀏覽紀錄，進行綜合性民主指標運算，並產出專屬的台灣價值認證報告。
+
+            本系統採用國際領先的 256 位元民主加密演算法，搭配人工智慧深度學習架構，確保每一筆台灣價值資料都能獲得最安全、最有效率、最符合國家利益的處理方式。
+
+            如果您今天早餐吃的是蛋餅，恭喜您，台灣價值增加 5 點！
+
+            如果您喝的是珍珠奶茶，恭喜您，台灣價值再增加 10 點！
+
+            如果您支持本土雞排店，並且堅持使用台灣國產九層塔，系統將額外核發「民主進步特優公民」數位勳章！
+
+            然而，請各位公民務必注意，台灣價值並非可以隨意揮霍的資源。任何試圖降低民主濃度、混淆國家認同、破壞本土消費環境之行為，都可能導致個人價值指數異常下降。請定期登入本網站，確認您的台灣價值維持在安全範圍內。
+
+            最後，我們要再次強調：
+
+            台灣是我們的家，民主是我們的信仰，自由是我們的空氣，珍珠是我們的靈魂！
+
+            不論您身在何處，只要心中有台灣，您的台灣價值就永遠不會歸零！
+
+            讓我們攜手合作，共同打造一個更民主、更自由、更繁榮、更有雞排的美好未來！
+
+            **台灣價值資訊網 敬啟**
+
+            **民主進步沒有終點，台灣價值永遠領先！**
+
+            🇹🇼 台灣加油！民主加油！雞排加油！🇹🇼 </div>
+    </aside>
+    <section class="metal-frame">
+        <marquee scrollamount="10" class="metal-frame metal-frame-compact metal-plate"
+            style="display: block; padding: 8px; margin-bottom: 16px;"><i>
                 <div style="font-family:sung; font-weight: bolder;">
                     <font size=5>
                         <font color="#0000C0">台</font>
@@ -162,38 +233,55 @@
                     </font>
                 </div>
             </i></marquee>
-        <img src="imgs/love_taiwan.png" width="50%" height="50%"><img src="imgs/R.gif" /><br>
-        <a alt="我愛台灣" href="https://youtu.be/dQw4w9WgXcQ?si=c7dzOiFXVxV2_-49" id="jumpscare"></a>
-        <div id="布告欄container">
-            <h2 style="font-weight: bolder; font-size: 3em; margin: 0;">最新消息</h2>
+        <img class="metal-frame metal-frame-compact" style="max-width: 100%; margin: 8px 4px;"
+            src="imgs/love_taiwan.png" width="50%" height="50%"><img class="metal-frame metal-frame-compact"
+            style="max-width: 100%; margin: 8px 4px;" src="imgs/R.gif" /><br>
+        <div style='display: flex; flex-direction: row; gap: 10px;'>
+            <a alt="我愛台灣" href="https://youtu.be/dQw4w9WgXcQ?si=c7dzOiFXVxV2_-49" id="jumpscare" class="metal-frame"
+                style="max-width: 100%; margin: 16px 0;"></a>
+            <h1 style="font-size: 100px; color:#524f43;">我們要光復!!!</h1>
+        </div>
+        <div style='display: flex; flex-direction: row; gap: 10px;'>
+            <img src="imgs/20201112002423.jpg" width="67%" />
+            <h1 style="font-size: 100px; color:#524f43;">台灣是我們的家</h1>
+        </div>
+        <div id="布告欄container" class="metal-frame">
+            <h2 style="font-weight: bolder; font-size: 3em; margin: 0 0 12px 0;">最新消息</h2>
             <div id="布告欄"></div>
         </div>
-        <img src="imgs/main.png">
-        <img src="imgs/4963515_1.jpg" width="200" height="500">
-        <img src="imgs/image0.gif" width="200" height="500">
-        <font size=6>
-            <div style="font-family:細明體;" class="highlight2">
-                <font class="highlight2" color="#00A000">我</font>
-                <font class="highlight2" color="#33D333">愛</font>
-                <font class="highlight2" color="#66FF66">民</font>
-                <font class="highlight2" color="#99FF99">進</font>
-                <font class="highlight2" color="#CCFFCC">黨</font>
-            </div>
-        </font>
-        <div style="font-family:sung;" class="highlight2">
-            <p
-                style="background-image: linear-gradient(45deg, cyan, blue);color: transparent;background-clip: text;background-size: 45%;">
-                我 愛 國 民 黨</p>
+        <div id="tw-ai-service-host"></div>
+        <img class="metal-frame metal-frame-compact" style="max-width: 100%; margin: 8px 4px;" src="imgs/main.png">
+        <img class="metal-frame metal-frame-compact" style="max-width: 100%; margin: 8px 4px;" src="imgs/4963515_1.jpg"
+            width="200" height="500">
+        <img class="metal-frame metal-frame-compact" style="max-width: 100%; margin: 8px 4px;" src="imgs/image0.gif"
+            width="200" height="500">
+        <div style="font-family:sung; padding: 12px; margin: 16px 0;" class="metal-frame metal-plate">
+            <p class="highlight2"
+                style="background-image: linear-gradient(45deg, cyan, blue);color: transparent;background-clip: text;background-size: 45%; margin: 0;">
+                國 民 黨 ~ ~ ~ 講晚安加油 ! ! !</p>
+        </div>
+        <div style="font-family:sung; padding: 12px; margin: 16px 0;" class="metal-frame metal-plate">
+            <p class="highlight2"
+                style="background-image: linear-gradient(45deg, rgb(0, 199, 23), rgb(81, 255, 0));color: transparent;background-clip: text;background-size: 45%; margin: 0;">
+                民 進 黨 ~ ~ ~ 小英我愛你 ! ! !</p>
+        </div>
+        <div style="font-family:sung; padding: 12px; margin: 16px 0;" class="metal-frame metal-plate">
+            <p class="highlight2"
+                style="background-image: linear-gradient(45deg, rgb(255, 255, 255), rgb(136, 229, 255));color: transparent;background-clip: text;background-size: 45%; margin: 0;">
+                民 眾 黨 ~ ~ ~ 科P沒貪污 ! ! !</p>
         </div>
 
-        <iframe width="560" height="315" src="https://www.youtube.com/embed/japMUo-VJBE?si=UY9ohJ_bFuFOtwnu"
-            title="YouTube video player" frameborder="0"
+        <iframe class="metal-frame" style="max-width: 100%; margin: 16px 0;" width="560" height="315"
+            src="https://www.youtube.com/embed/japMUo-VJBE?si=UY9ohJ_bFuFOtwnu" title="YouTube video player"
+            frameborder="0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-        <img style="image-rendering: pixelated; image-rendering: crisp-edges; width: 500px;" src="imgs/nice.png">
+        <img class="metal-frame metal-frame-compact"
+            style="image-rendering: pixelated; image-rendering: crisp-edges; width: 500px; max-width: 100%; margin: 8px 4px;"
+            src="imgs/nice.png">
     </section>
-    <p
-        style="color:gray;text-align: center; background: white; width: 100%; height: 30px; padding: 20px 0; font-size: 2em; margin: 0;">
+    <p class="metal-frame metal-plate"
+        style="color: #222222; text-align: center; width: 100%; padding: 20px 12px; font-size: 2em; margin: 20px 0 0 0;">
         非許公覺爵版權所有，未經授權即可轉載</p>
     <script>
         const 公告 = [
@@ -213,7 +301,7 @@
         const 布告欄 = document.getElementById("布告欄");
         公告.forEach(e => {
             布告欄.insertAdjacentHTML('beforeend', `
-    <div class="post">
+    <div class="post metal-frame metal-frame-compact metal-plate">
       <h3>${e.標題}</h3>
       <p>${e.內容}</p>
     </div>
@@ -228,5 +316,34 @@
             audio.play();
             unmute.children[0].src = "imgs/unmute2.png";
         });
+
+        const titleImg = document.getElementById("TWtitle-img");
+        const titleCanvas = document.getElementById("TWtitle-canvas");
+        function renderLowResBanner() {
+            const ctx = titleCanvas.getContext("2d");
+            if (!ctx) return;
+            ctx.clearRect(0, 0, titleCanvas.width, titleCanvas.height);
+            ctx.drawImage(titleImg, 0, 0, titleCanvas.width, titleCanvas.height);
+            titleImg.style.display = "none";
+            titleCanvas.style.display = "block";
+        }
+        if (titleImg.complete && titleImg.naturalWidth > 0) {
+            renderLowResBanner();
+        } else {
+            titleImg.addEventListener("load", renderLowResBanner);
+        }
+    </script>
+    <script src="taiwan-ai-service.js"></script>
+    <script>
+        const homeAiService = window.initTaiwanAIService({
+            containerSelector: "#tw-ai-service-host",
+            mode: "inline"
+        });
+        const homeRobotIcon = document.getElementById("uselessRobotIcon");
+        if (homeRobotIcon && homeAiService) {
+            homeRobotIcon.addEventListener("click", function () {
+                homeAiService.open();
+            });
+        }
     </script>
 </body>
