@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>台灣小喫蛇 - 愛台灣小遊戲</title>
+    <style>
+        body {
+            padding: 10px 0 20px;
+            margin: 0;
+            min-height: 100vh;
+            box-sizing: border-box;
+            overflow-x: hidden;
+            background: red;
+            font-family: "標楷體", serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        canvas {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            display: block;
+            margin: 0;
+            z-index: 2;
+        }
+
+        .back-home {
+            font-family: "標楷體", serif;
+            display: block;
+            text-align: center;
+            font-size: 20px;
+            color: yellow;
+            font-weight: bold;
+            text-shadow: 2px 2px 0 #000;
+            margin-top: 4px;
+        }
+
+        .render-background {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            display: block;
+            object-fit: cover;
+            margin: 0;
+            z-index: 1;
+        }
+
+        #cont {
+            position: relative;
+            max-width: 600px;
+            max-height: 450px;
+            width: 100vw;
+            height: 75vw;
+            display: block;
+            margin: 0;
+        }
+
+        #start-btn {
+            position: relative;
+            top: 76%;
+            left: 8%;
+            z-index: 4;
+            width: 25%;
+            cursor: pointer;
+            animation-name: pop;
+            animation-duration: 0.5s;
+            animation-iteration-count: infinite;
+            animation-timing-function: linear;
+        }
+
+        #restart-btn {
+            display: none;
+            position: absolute;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+            font-family: "標楷體", serif;
+            font-size: 22px;
+            font-weight: bold;
+            padding: 8px 20px;
+            background: yellow;
+            color: red;
+            border: 4px outset #ffffff;
+            cursor: pointer;
+        }
+
+        #restart-btn:active {
+            border-style: inset;
+        }
+
+        .dpad {
+            z-index: 10;
+            display: grid;
+            grid-template-columns: repeat(3, 48px);
+            grid-template-rows: repeat(2, 42px);
+            gap: 6px;
+            justify-items: center;
+            align-items: center;
+        }
+
+        .dpad button {
+            width: 48px;
+            height: 42px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            background: #f0f0f0;
+            border: 3px outset #ffffff;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        .dpad button:active {
+            border-style: inset;
+        }
+
+        #upBtn {
+            grid-column: 2;
+            grid-row: 1;
+        }
+
+        #leftBtn {
+            grid-column: 1;
+            grid-row: 2;
+        }
+
+        #downBtn {
+            grid-column: 2;
+            grid-row: 2;
+        }
+
+        #rightBtn {
+            grid-column: 3;
+            grid-row: 2;
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.4);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div hidden="true" style="display:none;">
+        <img id="theend" src="item/theend.png" alt="失敗畫面">
+        <img id="endGame" src="item/endGame.png" alt="勝利畫面">
+        <img id="t" src="item/t.png" alt="對話框">
+        <img id="man" src="item/man.png" alt="愛台灣先生">
+        <img id="head" src="item/head.png" alt="蛇身">
+        <img id="bubble" src="item/bubble.jpg" alt="珍珠奶茶">
+        <img id="tofu" src="item/tofu.jpg" alt="臭豆腐">
+        <img id="chicken" src="item/chicken.png" alt="台灣雞排">
+    </div>
+
+    <div id="cont">
+        <img class="render-background" src="item/Background.jpg" alt="background">
+        <canvas id="render" width="800" height="600"></canvas>
+        <img id="start-btn" src="item/start_button.png" alt="開始遊戲">
+        <button id="restart-btn" type="button">再賺一次台灣價值！</button>
+    </div>
+
+    <div class="dpad" aria-label="方向控制">
+        <button id="upBtn" type="button" aria-label="上">↑</button>
+        <button id="leftBtn" type="button" aria-label="左">←</button>
+        <button id="downBtn" type="button" aria-label="下">↓</button>
+        <button id="rightBtn" type="button" aria-label="右">→</button>
+    </div>
+
+    <a href="../" class="back-home">回首頁</a>
+
+    <script>
+        const canvas = document.getElementById('render');
+        const r = canvas.getContext('2d');
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+
+        const images = {
+            theend: document.getElementById('theend'),
+            endGame: document.getElementById('endGame'),
+            t: document.getElementById('t'),
+            man: document.getElementById('man'),
+            head: document.getElementById('head'),
+            bubble: document.getElementById('bubble'),
+            tofu: document.getElementById('tofu'),
+            chicken: document.getElementById('chicken'),
+        };
+
+        const CELL = 40;
+        const CELL_HALF = CELL / 2;
+        const COLS = canvas.width / CELL;  // 20
+        const ROWS = canvas.height / CELL; // 15
+        const WIN_SCORE = 350;
+        const BASE_STEP_MS = 175;
+        const MIN_STEP_MS = 85;
+
+        const SNACK_META = {
+            tofu: { label: '臭豆腐', points: 20 },
+            bubble: { label: '珍珠奶茶', points: 20 },
+            chicken: { label: '雞排', points: 20 },
+        };
+        const SNACK_TYPES = Object.keys(SNACK_META);
+        const BODY_COLORS = ['#000095', '#ffffff', '#fe0000'];
+
+        let gameState = 'ready'; // 'ready' | 'playing' | 'lost' | 'won'
+        let snake = [];
+        let dir = { x: 1, y: 0 };
+        let dirQueue = [];
+        let food = null;
+        let score = 20;
+        let lastSnackLabel = '';
+        let lastTime = performance.now();
+        let stepAccumulator = 0;
+
+        function drawImgSafe(img, x, y, w, h) {
+            if (img && img.complete && img.naturalWidth > 0) {
+                r.drawImage(img, x, y, w, h);
+            }
+        }
+
+        function resetGame() {
+            const startX = Math.floor(COLS / 2);
+            const startY = Math.floor(ROWS / 2);
+            snake = [
+                { x: startX, y: startY },
+                { x: startX - 1, y: startY },
+                { x: startX - 2, y: startY },
+            ];
+            dir = { x: 1, y: 0 };
+            dirQueue = [];
+            score = 20;
+            lastSnackLabel = '';
+            stepAccumulator = 0;
+            spawnFood();
+        }
+
+        function spawnFood() {
+            const occupied = new Set(snake.map(seg => `${seg.x},${seg.y}`));
+            const freeCells = [];
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    if (!occupied.has(`${x},${y}`)) {
+                        freeCells.push({ x, y });
+                    }
+                }
+            }
+            if (freeCells.length === 0) {
+                gameState = 'won';
+                restartBtn.style.display = 'block';
+                food = null;
+                return;
+            }
+            const cell = freeCells[Math.floor(Math.random() * freeCells.length)];
+            const type = SNACK_TYPES[Math.floor(Math.random() * SNACK_TYPES.length)];
+            food = { x: cell.x, y: cell.y, type };
+        }
+
+        function startGame() {
+            resetGame();
+            gameState = 'playing';
+            startBtn.style.display = 'none';
+            restartBtn.style.display = 'none';
+        }
+
+        function queueDirection(nx, ny) {
+            if (gameState !== 'playing') return;
+            const last = dirQueue.length > 0 ? dirQueue[dirQueue.length - 1] : dir;
+            if (last.x + nx === 0 && last.y + ny === 0) return;
+            if (last.x === nx && last.y === ny) return;
+            if (dirQueue.length < 2) {
+                dirQueue.push({ x: nx, y: ny });
+            }
+        }
+
+        function currentStepMs() {
+            const speedBonus = Math.floor((score - 20) / 40) * 8;
+            return Math.max(MIN_STEP_MS, BASE_STEP_MS - speedBonus);
+        }
+
+        function stepSnake() {
+            if (dirQueue.length > 0) {
+                dir = dirQueue.shift();
+            }
+            const nextHead = {
+                x: snake[0].x + dir.x,
+                y: snake[0].y + dir.y,
+            };
+
+            // 撞牆判定
+            if (nextHead.x < 0 || nextHead.x >= COLS || nextHead.y < 0 || nextHead.y >= ROWS) {
+                gameState = 'lost';
+                restartBtn.style.display = 'block';
+                return;
+            }
+
+            const willEat = food && nextHead.x === food.x && nextHead.y === food.y;
+            const bodyToCheck = willEat ? snake : snake.slice(0, -1);
+
+            // 撞到自己判定
+            if (bodyToCheck.some(seg => seg.x === nextHead.x && seg.y === nextHead.y)) {
+                gameState = 'lost';
+                restartBtn.style.display = 'block';
+                return;
+            }
+
+            snake.unshift(nextHead);
+
+            if (willEat) {
+                const meta = SNACK_META[food.type];
+                score += meta.points;
+                lastSnackLabel = `吃到${meta.label} +${meta.points}！`;
+                if (score >= WIN_SCORE) {
+                    gameState = 'won';
+                    restartBtn.style.display = 'block';
+                    return;
+                }
+                spawnFood();
+            } else {
+                snake.pop();
+            }
+        }
+
+        function drawHud() {
+            r.save();
+            r.font = 'bold italic 24px 標楷體';
+            const gradient = r.createLinearGradient(0, 10, 260, 90);
+            gradient.addColorStop(0, 'blue');
+            gradient.addColorStop(0.3, 'white');
+            gradient.addColorStop(1, 'red');
+            const gradient1 = r.createLinearGradient(0, 10, 260, 90);
+            gradient1.addColorStop(0, 'green');
+            gradient1.addColorStop(0.5, 'black');
+            gradient1.addColorStop(1, 'green');
+
+            r.lineWidth = 4;
+            r.strokeStyle = gradient1;
+            r.fillStyle = gradient;
+
+            const lines = [
+                `台灣價值：${score}`,
+                `還需要 ${Math.max(0, WIN_SCORE - score)} 完成挑戰`,
+                `小吃蛇長度：${snake.length}`,
+            ];
+            if (lastSnackLabel) {
+                lines.push(lastSnackLabel);
+            }
+
+            lines.forEach((line, idx) => {
+                const y = 30 + idx * 30;
+                r.strokeText(line, 14, y);
+                r.fillText(line, 14, y);
+            });
+            r.restore();
+        }
+
+        function drawReadyScreen() {
+            const w = canvas.width;
+            const h = canvas.height;
+
+            const manW = 240;
+            const manH = 260;
+            drawImgSafe(images.man, w - manW - 20, h - manH, manW, manH);
+
+            const bubbleW = 470;
+            const bubbleH = 240;
+            drawImgSafe(images.t, 35, h - 380, bubbleW, bubbleH);
+
+            r.save();
+            r.font = 'bold italic 24px 標楷體';
+            r.lineWidth = 5;
+            r.strokeStyle = 'black';
+            r.fillStyle = 'yellow';
+
+            const texts = [
+                '哈囉，我是Ai~臺灣先生〜〜',
+                '用方向鍵操控小吃貪吃蛇賺台灣價值！',
+                '吃珍奶、臭豆腐、雞排滿350分過關〜',
+                '馬上按下開始吧〜〜〜〜',
+            ];
+            texts.forEach((txt, i) => {
+                const x = 68;
+                const y = 245 + i * 32;
+                //r.strokeText(txt, x, y);
+                r.fillText(txt, x, y);
+            });
+            r.restore();
+        }
+
+        function drawPlayingScreen() {
+            // 淡格線方便對齊
+            r.save();
+            r.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+            r.lineWidth = 1;
+            for (let x = 0; x <= canvas.width; x += CELL) {
+                r.beginPath();
+                r.moveTo(x, 0);
+                r.lineTo(x, canvas.height);
+                r.stroke();
+            }
+            for (let y = 0; y <= canvas.height; y += CELL) {
+                r.beginPath();
+                r.moveTo(0, y);
+                r.lineTo(canvas.width, y);
+                r.stroke();
+            }
+            r.restore();
+
+            // 繪製台灣小吃食物
+            if (food) {
+                const fx = food.x * CELL;
+                const fy = food.y * CELL;
+                const s = 1 + Math.abs(lastTime * 0.005 - Math.floor(lastTime * 0.005 + 0.5));
+                r.save();
+                r.fillStyle = 'rgba(255, 255, 0, 0.75)';
+                r.strokeStyle = '#d40000';
+                r.lineWidth = 2;
+                r.translate(fx + CELL_HALF, fy + CELL_HALF);
+                r.rotate(Math.PI * lastTime * 0.001);
+                r.scale(s, s);
+                r.fillRect(-CELL_HALF, -CELL_HALF, CELL - 4, CELL - 4);
+                r.strokeRect(-CELL_HALF, -CELL_HALF, CELL - 4, CELL - 4);
+                drawImgSafe(images[food.type], -CELL_HALF, -CELL_HALF, CELL - 8, CELL - 8);
+                r.restore();
+            }
+
+            // 繪製蛇身（從尾巴到頭）
+            for (let i = snake.length - 1; i >= 1; i--) {
+                const seg = snake[i];
+                const sx = seg.x * CELL;
+                const sy = seg.y * CELL;
+                r.save();
+                r.fillStyle = BODY_COLORS[i % BODY_COLORS.length];
+                r.strokeStyle = '#000000';
+                r.lineWidth = 2;
+                r.fillRect(sx + 3, sy + 3, CELL - 6, CELL - 6);
+                r.strokeRect(sx + 3, sy + 3, CELL - 6, CELL - 6);
+                if (images.head.complete && images.head.naturalWidth > 0) {
+                    //r.globalAlpha = 0.88;
+                    r.drawImage(images.head, sx + 5, sy + 5, CELL - 10, CELL - 10);
+                }
+                r.restore();
+            }
+
+            // 繪製蛇頭（愛台灣先生）
+            if (snake.length > 0) {
+                const head = snake[0];
+                const hx = head.x * CELL;
+                const hy = head.y * CELL;
+                r.save();
+                r.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                r.strokeStyle = 'gold';
+                r.lineWidth = 3;
+                r.fillRect(hx + 1, hy + 1, CELL - 2, CELL - 2);
+                r.strokeRect(hx + 1, hy + 1, CELL - 2, CELL - 2);
+                drawImgSafe(images.man, hx + 2, hy + 2, CELL - 4, CELL - 4);
+                r.restore();
+            }
+
+            drawHud();
+        }
+
+        function drawLostScreen() {
+            const w = canvas.width;
+            const h = canvas.height;
+            drawImgSafe(images.theend, 0, 0, w, h);
+            r.save();
+            r.font = 'bold italic 64px 標楷體';
+            r.lineWidth = 6;
+            r.strokeStyle = 'black';
+            r.fillStyle = 'red';
+            const text = '失敗了〜〜〜〜';
+            r.strokeText(text, 120, 210);
+            r.fillText(text, 120, 210);
+
+            r.font = 'bold italic 28px 標楷體';
+            r.fillStyle = 'yellow';
+            const sub = `最終台灣價值：${score}（被遣返回大陸了）`;
+            r.strokeText(sub, 120, 270);
+            r.fillText(sub, 120, 270);
+            r.restore();
+        }
+
+        function drawWonScreen() {
+            const w = canvas.width;
+            const h = canvas.height;
+            drawImgSafe(images.endGame, 0, 0, w, h);
+            r.save();
+            r.font = 'bold italic 46px 標楷體';
+            r.lineWidth = 6;
+            r.strokeStyle = 'black';
+            r.fillStyle = 'yellow';
+            const text = '台灣價值滿點！過關啦〜〜';
+            r.strokeText(text, 90, 90);
+            r.fillText(text, 90, 90);
+            r.restore();
+        }
+
+        function loop(currentTime) {
+            const deltaMs = Math.min(currentTime - lastTime, 250);
+            lastTime = currentTime;
+
+            if (gameState === 'playing') {
+                stepAccumulator += deltaMs;
+                const stepMs = currentStepMs();
+                while (stepAccumulator >= stepMs && gameState === 'playing') {
+                    stepAccumulator -= stepMs;
+                    stepSnake();
+                }
+            }
+
+            r.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (gameState === 'ready') {
+                drawReadyScreen();
+            } else if (gameState === 'playing') {
+                drawPlayingScreen();
+            } else if (gameState === 'lost') {
+                drawLostScreen();
+            } else if (gameState === 'won') {
+                drawWonScreen();
+            }
+
+            requestAnimationFrame(loop);
+        }
+
+        document.addEventListener('keydown', e => {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+                e.preventDefault();
+            }
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') queueDirection(0, -1);
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') queueDirection(0, 1);
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') queueDirection(-1, 0);
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') queueDirection(1, 0);
+
+            if ((e.key === ' ' || e.key === 'Enter') && gameState !== 'playing') {
+                startGame();
+            }
+        });
+
+        function bindButton(id, nx, ny) {
+            const btn = document.getElementById(id);
+            const handler = e => {
+                e.preventDefault();
+                queueDirection(nx, ny);
+            };
+            btn.addEventListener('touchstart', handler, { passive: false });
+            btn.addEventListener('mousedown', handler);
+        }
+
+        bindButton('upBtn', 0, -1);
+        bindButton('downBtn', 0, 1);
+        bindButton('leftBtn', -1, 0);
+        bindButton('rightBtn', 1, 0);
+
+        startBtn.addEventListener('touchstart', e => { e.preventDefault(); startGame(); }, { passive: false });
+        startBtn.addEventListener('mousedown', startGame);
+        restartBtn.addEventListener('click', startGame);
+
+        resetGame();
+        requestAnimationFrame(loop);
+    </script>
+</body>
+
+</html>

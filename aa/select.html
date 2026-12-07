@@ -1,0 +1,49 @@
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<style>
+    @font-face {
+        font-family: "sung";
+        src: url("../fonts/TW-Sung-98_1.ttf");
+    }
+
+    * {
+        font-family: 'sung';
+    }
+
+    ul {
+        list-style-type: none;
+    }
+
+    li:hover {
+        font-size: 1.5em;
+    }
+
+    li::before {
+        content: "";
+        display: inline-block;
+        width: 1.2em;
+        height: 1.2em;
+        margin-right: 0.4em;
+        vertical-align: middle;
+        background-image: url("item/smail.png");
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center;
+    }
+</style>
+
+<body text="blue">
+    <h3>愛台灣小遊戲專區</h3>
+    <ul>
+        <li><a href="aa.html">台灣美食呷起來</a></li>
+        <li><a href="snack.html">台灣小喫蛇</a></li>
+        <li>敬請期待！</li>
+    </ul>
+</body>
+
+</html>
