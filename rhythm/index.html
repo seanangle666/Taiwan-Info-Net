@@ -1194,9 +1194,10 @@
             freqData: null,
             usingFallbackAudio: false,
             fallbackAudioEl: document.getElementById("fallback-audio"),
-            defaultCharts: {}, // 自動解析 / 內建預設譜面
-            charts: {}, // 目前各難度使用中的譜面 { easy: [], normal: [], hard: [] }
-            chartSource: { easy: "auto", normal: "auto", hard: "auto", expert: "auto" }, // "auto" | "fallback" | "custom"
+            defaultCharts: {}, // charts/ 譜面或自動解析 / 內建預設譜面
+            defaultChartSource: { easy: "auto", normal: "auto", hard: "auto", expert: "auto" }, // "file" | "auto" | "fallback"
+            charts: {}, // 目前各難度使用中的譜面 { easy: [], normal: [], hard: [], expert: [] }
+            chartSource: { easy: "auto", normal: "auto", hard: "auto", expert: "auto" }, // "file" | "auto" | "fallback" | "custom"
             analysisReady: false,
 
             // Debug Recording
@@ -1633,7 +1634,7 @@
         function resetCustomChart(diffKey) {
             try { localStorage.removeItem("tw_rhythm_custom_chart_" + diffKey); } catch { }
             state.charts[diffKey] = (state.defaultCharts[diffKey] || []).map(n => ({ ...n }));
-            state.chartSource[diffKey] = state.usingFallbackAudio ? "fallback" : "auto";
+            state.chartSource[diffKey] = state.defaultChartSource[diffKey] || (state.usingFallbackAudio ? "fallback" : "auto");
             updateDifficultyLabels();
         }
 
@@ -1680,13 +1681,18 @@
                 const holds = arr.filter(n => n.duration > 0).length;
                 const metaEl = document.getElementById("meta-" + key);
                 if (metaEl) metaEl.textContent = `${arr.length} 音符 (${holds} Hold)`;
-                const isCustom = state.chartSource[key] === "custom";
+                const src = state.chartSource[key];
+                const isCustom = src === "custom";
                 const tagEl = document.getElementById("tag-" + key);
                 if (tagEl) tagEl.classList.toggle("hidden", !isCustom);
 
                 const slotInfo = document.getElementById("slot-info-" + key);
                 if (slotInfo) {
-                    const srcText = isCustom ? "自訂譜面" : (state.usingFallbackAudio ? "內建節拍" : "音訊分析預設");
+                    const srcText =
+                        src === "custom" ? "自訂譜面"
+                        : src === "file" ? "charts/ 譜面"
+                        : src === "fallback" ? "內建節拍"
+                        : "音訊分析預設";
                     slotInfo.textContent = `${srcText} ｜ ${arr.length} 音符（Tap ${arr.length - holds} / Hold ${holds}）`;
                 }
             }
@@ -1695,7 +1701,32 @@
             const curSrc = state.chartSource[state.diff];
         }
 
+        async function fetchChartFile(diffKey) {
+            try {
+                const resp = await fetch(`charts/${diffKey}.json`, { cache: "no-cache" });
+                if (!resp.ok) return null;
+                const parsed = await resp.json();
+                let rawNotes = null;
+                if (Array.isArray(parsed)) {
+                    rawNotes = parsed;
+                } else if (parsed && typeof parsed === "object") {
+                    if (Array.isArray(parsed.notes)) {
+                        rawNotes = parsed.notes;
+                    } else if (Array.isArray(parsed[diffKey])) {
+                        rawNotes = parsed[diffKey];
+                    }
+                }
+                if (!rawNotes) return null;
+                const normalized = normalizeChartArray(rawNotes);
+                return normalized.length > 0 ? normalized : null;
+            } catch {
+                return null;
+            }
+        }
+
         async function initAudioAndCharts() {
+            const chartPromises = DIFF_KEYS.map(d => fetchChartFile(d));
+
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 state.audioCtx = new AudioCtx();
@@ -1711,26 +1742,46 @@
                 if (!resp.ok) throw new Error("HTTP " + resp.status);
                 const buf = await resp.arrayBuffer();
                 state.audioBuffer = await state.audioCtx.decodeAudioData(buf);
-
-                const peaks = computeAudioOnsets(state.audioBuffer);
-                for (const d of DIFF_KEYS) {
-                    state.defaultCharts[d] = buildChartFromPeaks(peaks, d);
-                }
                 state.usingFallbackAudio = false;
-
-                menuStatus.textContent = "音訊解析完成！已依實際旋律波形生成 4K 譜面（含 Hold）";
             } catch (err) {
                 state.usingFallbackAudio = true;
-                for (const d of DIFF_KEYS) {
-                    state.defaultCharts[d] = buildFallbackChart(d);
-                }
-                menuStatus.textContent = "已載入內建節拍譜面，點擊「開始演奏」即可遊玩";
             }
 
-            for (const d of DIFF_KEYS) {
+            const chartResults = await Promise.all(chartPromises);
+            const needOnsetAnalysis = !state.usingFallbackAudio && chartResults.some(res => !res);
+            const peaks = needOnsetAnalysis ? computeAudioOnsets(state.audioBuffer) : null;
+
+            const fileLoaded = [];
+            for (let i = 0; i < DIFF_KEYS.length; i++) {
+                const d = DIFF_KEYS[i];
+                if (chartResults[i]) {
+                    state.defaultCharts[d] = chartResults[i];
+                    state.defaultChartSource[d] = "file";
+                    fileLoaded.push(d);
+                } else if (!state.usingFallbackAudio) {
+                    state.defaultCharts[d] = buildChartFromPeaks(peaks, d);
+                    state.defaultChartSource[d] = "auto";
+                } else {
+                    state.defaultCharts[d] = buildFallbackChart(d);
+                    state.defaultChartSource[d] = "fallback";
+                }
+
                 state.charts[d] = state.defaultCharts[d].map(n => ({ ...n }));
-                state.chartSource[d] = state.usingFallbackAudio ? "fallback" : "auto";
+                state.chartSource[d] = state.defaultChartSource[d];
             }
+
+            if (fileLoaded.length === DIFF_KEYS.length) {
+                menuStatus.textContent = "已從 charts/ 載入全部難度譜面，點擊「開始演奏」即可遊玩";
+            } else if (fileLoaded.length > 0) {
+                const labels = fileLoaded.map(d => DIFF_CONFIG[d].label).join("、");
+                const fbText = state.usingFallbackAudio ? "內建節拍" : "音訊分析波形";
+                menuStatus.textContent = `已從 charts/ 載入 ${labels} 譜面，其餘難度使用${fbText}譜面`;
+            } else if (state.usingFallbackAudio) {
+                menuStatus.textContent = "已載入內建節拍譜面，點擊「開始演奏」即可遊玩";
+            } else {
+                menuStatus.textContent = "音訊解析完成！已依實際旋律波形生成 4K 譜面（含 Hold）";
+            }
+
             loadSavedCustomCharts();
 
             state.analysisReady = true;
