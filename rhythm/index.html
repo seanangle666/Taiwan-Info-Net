@@ -1,0 +1,3821 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>台灣價值 4K 音遊 — 中華民國國旗歌</title>
+    <link rel="icon" href="../imgs/favicon.ico" type="image/x-icon" />
+    <style>
+        @font-face {
+            font-family: "kai";
+            src: url("../fonts/TW-Kai-98_1.ttf");
+        }
+
+        @font-face {
+            font-family: "sung";
+            src: url("../fonts/TW-Sung-98_1.ttf");
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: "kai", "Microsoft JhengHei", sans-serif;
+            background: url("../imgs/flag.png") repeat;
+            color: #fff;
+        }
+
+        #stage {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: stretch;
+        }
+
+        #game-shell {
+            position: relative;
+            width: min(56vw, 620px);
+            min-width: 340px;
+            height: 100%;
+            background: rgba(6, 10, 24, 0.88);
+            border-left: 3px solid rgba(59, 130, 246, 0.65);
+            border-right: 3px solid rgba(239, 68, 68, 0.65);
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.85);
+            overflow: hidden;
+            transition: width 0.2s ease;
+        }
+
+        body.editor-open #game-shell {
+            width: min(95vw, 900px);
+        }
+
+        body.editor-open .side-panel {
+            display: none;
+        }
+
+        @media (max-width: 640px) {
+            #game-shell {
+                width: 100vw;
+                min-width: 0;
+                border-left: none;
+                border-right: none;
+            }
+        }
+
+        #game {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* Side info badges outside the playfield on wide screens */
+        .side-panel {
+            position: fixed;
+            top: 16px;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 210px;
+        }
+
+        .side-left {
+            left: 16px;
+        }
+
+        .side-right {
+            right: 16px;
+            align-items: flex-end;
+        }
+
+        @media (max-width: 920px) {
+            .side-panel {
+                display: none;
+            }
+        }
+
+        .card {
+            background: rgba(10, 14, 30, 0.88);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 10px 14px;
+            backdrop-filter: blur(6px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .card h3 {
+            margin: 0 0 6px 0;
+            font-size: 15px;
+            font-family: "sung", serif;
+            color: #facc15;
+            letter-spacing: 1px;
+        }
+
+        .card p,
+        .card li {
+            margin: 3px 0;
+            font-size: 13px;
+            color: #dbeafe;
+            line-height: 1.45;
+        }
+
+        .card ul {
+            margin: 4px 0 0 0;
+            padding-left: 18px;
+        }
+
+        .back-link {
+            display: inline-block;
+            text-decoration: none;
+            color: #fff;
+            background: linear-gradient(135deg, #1d4ed8, #dc2626);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+            transition: transform 0.12s ease, filter 0.12s ease;
+        }
+
+        .back-link:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.12);
+        }
+
+        /* Overlays inside #game-shell */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 15;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 20px;
+            background: radial-gradient(circle at top, rgba(30, 58, 138, 0.85), rgba(8, 11, 24, 0.96));
+            backdrop-filter: blur(8px);
+            text-align: center;
+            overflow-y: auto;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .title-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            letter-spacing: 2px;
+            background: linear-gradient(90deg, #dc2626, #2563eb);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            margin-bottom: 10px;
+        }
+
+        .main-title {
+            margin: 0;
+            font-family: "sung", "kai", serif;
+            font-size: clamp(28px, 4vw, 40px);
+            font-weight: bold;
+            background: linear-gradient(90deg, #f87171, #facc15, #60a5fa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .song-subtitle {
+            margin: 6px 0 18px 0;
+            font-size: 16px;
+            color: #cbd5e1;
+        }
+
+        .diff-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            width: 100%;
+            max-width: 460px;
+            margin-bottom: 16px;
+        }
+
+        .diff-btn {
+            cursor: pointer;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: rgba(15, 23, 42, 0.8);
+            color: #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 8px;
+            font-family: inherit;
+            transition: all 0.15s ease;
+        }
+
+        .diff-btn:hover {
+            border-color: rgba(255, 255, 255, 0.55);
+            transform: translateY(-2px);
+        }
+
+        .diff-btn.active {
+            border-color: #facc15;
+            background: rgba(250, 204, 21, 0.16);
+            color: #fff;
+            box-shadow: 0 0 18px rgba(250, 204, 21, 0.3);
+        }
+
+        .diff-btn .diff-name {
+            display: block;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .diff-btn .diff-meta {
+            display: block;
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 3px;
+        }
+
+        .settings-box {
+            width: 100%;
+            max-width: 440px;
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 14px;
+        }
+
+        .setting-row label {
+            color: #e2e8f0;
+            white-space: nowrap;
+        }
+
+        .setting-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .setting-control input[type="range"] {
+            width: 135px;
+            accent-color: #38bdf8;
+            cursor: pointer;
+        }
+
+        .setting-val {
+            min-width: 56px;
+            text-align: right;
+            font-family: monospace;
+            color: #facc15;
+            font-size: 13px;
+        }
+
+        .toggle-btn {
+            cursor: pointer;
+            padding: 4px 12px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(30, 41, 59, 0.9);
+            color: #fff;
+            font-family: inherit;
+            font-size: 13px;
+        }
+
+        .toggle-btn.on {
+            background: rgba(16, 185, 129, 0.28);
+            border-color: #34d399;
+            color: #6ee7b7;
+        }
+
+        .primary-btn {
+            cursor: pointer;
+            border: none;
+            border-radius: 12px;
+            padding: 13px 36px;
+            font-family: "sung", "kai", sans-serif;
+            font-size: 20px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            color: #fff;
+            background: linear-gradient(90deg, #2563eb, #ef4444);
+            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.45);
+            transition: transform 0.12s ease, filter 0.12s ease;
+        }
+
+        .primary-btn:hover:not(:disabled) {
+            transform: scale(1.03);
+            filter: brightness(1.1);
+        }
+
+        .primary-btn:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .secondary-btn {
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            padding: 10px 22px;
+            font-family: inherit;
+            font-size: 15px;
+            color: #e2e8f0;
+            background: rgba(30, 41, 59, 0.85);
+            transition: background 0.12s ease;
+        }
+
+        .secondary-btn:hover {
+            background: rgba(51, 65, 85, 0.95);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        .key-hints {
+            margin-top: 14px;
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .kbd {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 34px;
+            height: 34px;
+            padding: 0 8px;
+            border-radius: 7px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-bottom-width: 3px;
+            font-family: monospace;
+            font-size: 15px;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .status-note {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        /* HUD controls while playing */
+        #hud-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 10;
+            display: flex;
+            gap: 6px;
+        }
+
+        #hud-controls.hidden {
+            display: none;
+        }
+
+        .hud-mini-btn {
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(15, 23, 42, 0.72);
+            color: #f8fafc;
+            border-radius: 7px;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-family: inherit;
+        }
+
+        .hud-mini-btn:hover {
+            background: rgba(30, 41, 59, 0.95);
+        }
+
+        /* Result Screen */
+        .grade-badge {
+            font-family: "sung", serif;
+            font-size: 72px;
+            font-weight: bold;
+            line-height: 1;
+            margin: 6px 0;
+            text-shadow: 0 0 30px currentColor;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px 18px;
+            width: 100%;
+            max-width: 380px;
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 12px;
+            padding: 14px 18px;
+            margin: 12px 0 18px 0;
+            text-align: left;
+        }
+
+        .res-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+        }
+
+        .res-label {
+            color: #94a3b8;
+        }
+
+        .res-val {
+            font-family: monospace;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .best-tag {
+            display: inline-block;
+            margin-left: 8px;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: #facc15;
+            color: #000;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .tool-row {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+            max-width: 440px;
+            margin-bottom: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .mini-action-btn {
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            background: rgba(15, 23, 42, 0.85);
+            color: #e2e8f0;
+            border-radius: 8px;
+            padding: 7px 12px;
+            font-family: inherit;
+            font-size: 13px;
+            transition: all 0.14s ease;
+        }
+
+        .mini-action-btn:hover {
+            border-color: rgba(255, 255, 255, 0.6);
+            background: rgba(30, 41, 59, 0.95);
+        }
+
+        .mini-action-btn.debug-on {
+            border-color: #f87171;
+            background: rgba(220, 38, 38, 0.28);
+            color: #fecaca;
+            box-shadow: 0 0 14px rgba(239, 68, 68, 0.35);
+        }
+
+        .primary-btn.rec-mode {
+            background: linear-gradient(90deg, #dc2626, #d97706);
+            box-shadow: 0 8px 25px rgba(220, 38, 38, 0.45);
+        }
+
+        .diff-custom-tag {
+            display: inline-block;
+            margin-left: 4px;
+            padding: 1px 5px;
+            border-radius: 4px;
+            background: rgba(56, 189, 248, 0.25);
+            border: 1px solid #38bdf8;
+            color: #7dd3fc;
+            font-size: 10px;
+            vertical-align: middle;
+        }
+
+        .chart-slot-list {
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .chart-slot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            text-align: left;
+        }
+
+        .chart-slot-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            font-size: 13px;
+        }
+
+        .chart-slot-info small {
+            color: #94a3b8;
+            font-size: 11px;
+        }
+
+        .chart-slot-btns {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .chart-json-area {
+            width: 100%;
+            max-width: 440px;
+            height: 110px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(2, 6, 23, 0.9);
+            color: #e2e8f0;
+            font-family: monospace;
+            font-size: 12px;
+            padding: 10px;
+            resize: vertical;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .rec-target-row {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin: 8px 0 12px 0;
+        }
+
+        /* Simple Chart Editor */
+        #editor-overlay {
+            padding: 12px;
+            justify-content: stretch;
+            align-items: stretch;
+            text-align: left;
+            overflow: hidden;
+        }
+
+        .editor-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+        }
+
+        .editor-header-left,
+        .editor-header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .editor-select,
+        .editor-input {
+            background: rgba(15, 23, 42, 0.92);
+            color: #f8fafc;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 7px;
+            padding: 5px 8px;
+            font-family: inherit;
+            font-size: 13px;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .editor-body {
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: 1fr 250px;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 720px) {
+            .editor-body {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr auto;
+            }
+        }
+
+        .editor-stage {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            background: rgba(5, 8, 20, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        #editor-canvas {
+            flex: 1;
+            width: 100%;
+            min-height: 220px;
+            display: block;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        .editor-transport {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            background: rgba(15, 23, 42, 0.95);
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .editor-transport input[type="range"] {
+            flex: 1;
+            accent-color: #38bdf8;
+            cursor: pointer;
+        }
+
+        .editor-time-label {
+            font-family: monospace;
+            font-size: 12px;
+            color: #facc15;
+            min-width: 96px;
+            text-align: right;
+        }
+
+        .editor-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        .ed-panel {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+
+        .ed-panel h4 {
+            margin: 0 0 8px 0;
+            font-size: 13px;
+            color: #facc15;
+            letter-spacing: 0.5px;
+        }
+
+        .ed-field {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 6px;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+
+        .ed-field:last-child {
+            margin-bottom: 0;
+        }
+
+        .ed-field input,
+        .ed-field select {
+            width: 112px;
+        }
+
+        .ed-hint-list {
+            margin: 0;
+            padding-left: 16px;
+            font-size: 12px;
+            color: #94a3b8;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="side-panel side-left">
+        <a class="back-link" href="../index.html">← 返回台灣價值資訊網</a>
+        <div class="card">
+            <h3>操作說明</h3>
+            <ul>
+                <li>軌道按鍵：<b>D / F / J / K</b></li>
+                <li>也支援觸控或滑鼠點擊軌道</li>
+                <li><b>- / +</b>：即時調整流速</li>
+                <li><b>P / Esc</b>：暫停遊戲</li>
+                <li><b>R</b>：快速重新開始</li>
+                <li><b>Debug 錄製</b>：長按可錄 Hold 音符，<b>Backspace</b> 撤銷，<b>Enter</b> 結束錄製</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="side-panel side-right">
+        <div class="card">
+            <h3>曲目資訊</h3>
+            <p><b>中華民國國旗歌</b></p>
+            <p id="best-score-side">最高分：—</p>
+        </div>
+    </div>
+
+    <div id="stage">
+        <div id="game-shell">
+            <canvas id="game"></canvas>
+
+            <div id="hud-controls" class="hidden">
+                <button class="hud-mini-btn hidden" id="btn-rec-undo">撤銷 (⌫)</button>
+                <button class="hud-mini-btn hidden" id="btn-rec-finish">完成錄製 (Enter)</button>
+                <button class="hud-mini-btn" id="btn-pause">暫停 (P)</button>
+                <button class="hud-mini-btn" id="btn-retry-hud">重來 (R)</button>
+            </div>
+
+            <!-- Start / Menu Overlay -->
+            <div id="menu-overlay" class="overlay">
+                <div class="title-badge">4K 節奏打擊系統 v1.1</div>
+                <h1 class="main-title">台灣價值 4K 音遊</h1>
+                <p class="song-subtitle">BGM：中華民國國旗歌</p>
+
+                <div class="diff-row" id="diff-row">
+                    <button class="diff-btn" data-diff="easy">
+                        <span class="diff-name">簡單<span class="diff-custom-tag hidden" id="tag-easy">自訂</span></span>
+                        <span class="diff-meta" id="meta-easy">Lv.3</span>
+                    </button>
+                    <button class="diff-btn active" data-diff="normal">
+                        <span class="diff-name">普通<span class="diff-custom-tag hidden" id="tag-normal">自訂</span></span>
+                        <span class="diff-meta" id="meta-normal">Lv.6</span>
+                    </button>
+                    <button class="diff-btn" data-diff="hard">
+                        <span class="diff-name">困難<span class="diff-custom-tag hidden" id="tag-hard">自訂</span></span>
+                        <span class="diff-meta" id="meta-hard">Lv.9</span>
+                    </button>
+                    <button class="diff-btn" data-diff="expert">
+                        <span class="diff-name">台灣<span class="diff-custom-tag hidden" id="tag-expert">自訂</span></span>
+                        <span class="diff-meta" id="meta-expert">Lv.Taiwan</span>
+                    </button>
+                </div>
+
+                <div class="tool-row">
+                    <button id="open-chart-mgr-btn" class="mini-action-btn">譜面管理 / 加載 (.json)</button>
+                    <button id="open-editor-btn" class="mini-action-btn">簡單編輯器</button>
+                    <button id="debug-mode-btn" class="mini-action-btn">Debug 錄製：關閉</button>
+                </div>
+
+                <div class="settings-box">
+                    <div class="setting-row">
+                        <label for="speed-range">下落速度</label>
+                        <div class="setting-control">
+                            <input id="speed-range" type="range" min="1.0" max="4.0" step="0.1" value="2.2">
+                            <span class="setting-val" id="speed-val">2.2x</span>
+                        </div>
+                    </div>
+                    <div class="setting-row">
+                        <label for="offset-range">音效延遲校正</label>
+                        <div class="setting-control">
+                            <input id="offset-range" type="range" min="-150" max="150" step="5" value="0">
+                            <span class="setting-val" id="offset-val">0 ms</span>
+                        </div>
+                    </div>
+                    <div class="setting-row">
+                        <label for="vol-range">音樂音量</label>
+                        <div class="setting-control">
+                            <input id="vol-range" type="range" min="0" max="100" step="5" value="85">
+                            <span class="setting-val" id="vol-val">85%</span>
+                        </div>
+                    </div>
+                    <div class="setting-row">
+                        <label for="hitvol-range">打擊音效音量</label>
+                        <div class="setting-control">
+                            <input id="hitvol-range" type="range" min="0" max="100" step="5" value="90">
+                            <span class="setting-val" id="hitvol-val">90%</span>
+                        </div>
+                    </div>
+                    <div class="setting-row">
+                        <label>按鍵打擊音效</label>
+                        <div class="setting-control">
+                            <button id="hitsound-toggle" class="toggle-btn on">開啟</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="start-btn" class="primary-btn" disabled>載入音訊中...</button>
+
+                <div class="key-hints">
+                    <span class="kbd">D</span>
+                    <span class="kbd">F</span>
+                    <span class="kbd">J</span>
+                    <span class="kbd">K</span>
+                </div>
+                <div class="status-note" id="menu-status">正在載入音訊與建立譜面...</div>
+            </div>
+
+            <!-- Pause Overlay -->
+            <div id="pause-overlay" class="overlay hidden">
+                <h2 class="main-title" style="font-size: 34px;">遊戲暫停</h2>
+                <p class="song-subtitle">稍作喘息，準備好隨時繼續！</p>
+                <div class="btn-group">
+                    <button id="resume-btn" class="primary-btn">繼續遊戲</button>
+                    <button id="pause-retry-btn" class="secondary-btn">重新開始</button>
+                    <button id="pause-menu-btn" class="secondary-btn">返回選單</button>
+                </div>
+            </div>
+
+            <!-- Result Overlay -->
+            <div id="result-overlay" class="overlay hidden">
+                <div class="title-badge">演奏完成</div>
+                <div id="result-grade" class="grade-badge" style="color: #facc15;">S</div>
+                <div id="result-score-line" style="font-size: 26px; font-family: monospace; font-weight: bold;">
+                    0000000
+                </div>
+                <div class="result-grid">
+                    <div class="res-item"><span class="res-label">準確率</span><span class="res-val"
+                            id="res-acc">100.00%</span></div>
+                    <div class="res-item"><span class="res-label">最大連擊</span><span class="res-val"
+                            id="res-combo">0</span></div>
+                    <div class="res-item"><span class="res-label" style="color:#facc15">愛台！</span><span class="res-val"
+                            id="res-perfect">0</span></div>
+                    <div class="res-item"><span class="res-label" style="color:#38bdf8">好棒</span><span class="res-val"
+                            id="res-great">0</span></div>
+                    <div class="res-item"><span class="res-label" style="color:#4ade80">尚可</span><span class="res-val"
+                            id="res-good">0</span></div>
+                    <div class="res-item"><span class="res-label" style="color:#f87171">遺失</span><span class="res-val"
+                            id="res-miss">0</span></div>
+                </div>
+                <div class="btn-group">
+                    <button id="res-retry-btn" class="primary-btn">再來一局</button>
+                    <button id="res-menu-btn" class="secondary-btn">回主選單</button>
+                </div>
+            </div>
+
+            <!-- Chart Manager Overlay (Per-Difficulty Load / Export / Reset) -->
+            <div id="chart-modal" class="overlay hidden">
+                <div class="title-badge">各難度譜面加載與管理</div>
+                <h2 class="main-title" style="font-size: 28px; margin-bottom: 10px;">譜面管理中心</h2>
+
+                <div class="chart-slot-list">
+                    <div class="chart-slot">
+                        <div class="chart-slot-info">
+                            <b>簡單 (Easy)</b>
+                            <small id="slot-info-easy">—</small>
+                        </div>
+                        <div class="chart-slot-btns">
+                            <button class="mini-action-btn" data-edit-diff="easy">編輯</button>
+                            <button class="mini-action-btn" data-load-diff="easy">加載檔案</button>
+                            <button class="mini-action-btn" data-export-diff="easy">匯出</button>
+                            <button class="mini-action-btn" data-reset-diff="easy">還原</button>
+                        </div>
+                    </div>
+                    <div class="chart-slot">
+                        <div class="chart-slot-info">
+                            <b>普通 (Normal)</b>
+                            <small id="slot-info-normal">—</small>
+                        </div>
+                        <div class="chart-slot-btns">
+                            <button class="mini-action-btn" data-edit-diff="normal">編輯</button>
+                            <button class="mini-action-btn" data-load-diff="normal">加載檔案</button>
+                            <button class="mini-action-btn" data-export-diff="normal">匯出</button>
+                            <button class="mini-action-btn" data-reset-diff="normal">還原</button>
+                        </div>
+                    </div>
+                    <div class="chart-slot">
+                        <div class="chart-slot-info">
+                            <b>困難 (Hard)</b>
+                            <small id="slot-info-hard">—</small>
+                        </div>
+                        <div class="chart-slot-btns">
+                            <button class="mini-action-btn" data-edit-diff="hard">編輯</button>
+                            <button class="mini-action-btn" data-load-diff="hard">加載檔案</button>
+                            <button class="mini-action-btn" data-export-diff="hard">匯出</button>
+                            <button class="mini-action-btn" data-reset-diff="hard">還原</button>
+                        </div>
+                    </div>
+                    <div class="chart-slot">
+                        <div class="chart-slot-info">
+                            <b>台灣 (Expert)</b>
+                            <small id="slot-info-expert">—</small>
+                        </div>
+                        <div class="chart-slot-btns">
+                            <button class="mini-action-btn" data-edit-diff="expert">編輯</button>
+                            <button class="mini-action-btn" data-load-diff="expert">加載檔案</button>
+                            <button class="mini-action-btn" data-export-diff="expert">匯出</button>
+                            <button class="mini-action-btn" data-reset-diff="expert">還原</button>
+                        </div>
+                    </div>
+                </div>
+
+                <textarea id="chart-json-input" class="chart-json-area"
+                    placeholder='支援單一難度陣列 [{"time":1.2,"lane":0,"duration":0.45}] 或含 easy/normal/hard/expert 的 JSON 合集...'></textarea>
+
+                <div class="btn-group">
+                    <button id="import-json-text-btn" class="mini-action-btn">從文字匯入到選中難度</button>
+                    <button id="export-all-json-btn" class="mini-action-btn">複製全部難度 JSON</button>
+                    <button id="close-chart-mgr-btn" class="secondary-btn">完成返回</button>
+                </div>
+                <div class="status-note" id="chart-mgr-status">可為每個難度獨立加載 .json 譜面檔，或匯入整個四難度合集。</div>
+                <input id="chart-file-input" type="file" accept=".json,application/json" style="display:none">
+            </div>
+
+            <!-- Debug Recording Finish Overlay -->
+            <div id="rec-finish-overlay" class="overlay hidden">
+                <div class="title-badge" style="background: linear-gradient(90deg,#dc2626,#d97706);">DEBUG 錄製完成</div>
+                <h2 class="main-title" style="font-size: 30px;">錄製譜面統計</h2>
+                <p class="song-subtitle" id="rec-summary-text">共錄製 0 顆音符</p>
+
+                <div style="font-size: 13px; color: #cbd5e1;">選擇要寫入並加載的難度槽位：</div>
+                <div class="rec-target-row" id="rec-target-row">
+                    <button class="mini-action-btn" data-rec-target="easy">簡單</button>
+                    <button class="mini-action-btn" data-rec-target="normal">普通</button>
+                    <button class="mini-action-btn" data-rec-target="hard">困難</button>
+                    <button class="mini-action-btn" data-rec-target="expert">台灣</button>
+                </div>
+
+                <div class="btn-group">
+                    <button id="rec-apply-play-btn" class="primary-btn">套用並試玩</button>
+                    <button id="rec-edit-btn" class="secondary-btn">進入編輯器微調</button>
+                    <button id="rec-apply-menu-btn" class="secondary-btn">套用回選單</button>
+                </div>
+                <div class="btn-group">
+                    <button id="rec-copy-btn" class="mini-action-btn">複製 JSON</button>
+                    <button id="rec-download-btn" class="mini-action-btn">下載 .json</button>
+                    <button id="rec-retry-btn" class="mini-action-btn">重新錄製</button>
+                    <button id="rec-discard-btn" class="mini-action-btn">捨棄</button>
+                </div>
+                <div class="status-note" id="rec-finish-status"></div>
+            </div>
+
+            <!-- Simple 4K Chart Editor Overlay -->
+            <div id="editor-overlay" class="overlay hidden">
+                <div class="editor-header">
+                    <div class="editor-header-left">
+                        <b style="font-size: 16px; color: #facc15;">譜面編輯器</b>
+                        <select id="ed-diff-select" class="editor-select">
+                            <option value="easy">簡單 (Easy)</option>
+                            <option value="normal">普通 (Normal)</option>
+                            <option value="hard">困難 (Hard)</option>
+                            <option value="expert">台灣 (Expert)</option>
+                        </select>
+                        <span id="ed-count-badge" style="font-size: 12px; color: #94a3b8;">0 音符</span>
+                    </div>
+                    <div class="editor-header-right">
+                        <button id="ed-tool-draw" class="mini-action-btn"
+                            style="border-color:#38bdf8;color:#7dd3fc;">畫筆</button>
+                        <button id="ed-tool-select" class="mini-action-btn">框選 (B)</button>
+                        <button id="ed-copy-btn" class="mini-action-btn">複製</button>
+                        <button id="ed-paste-btn" class="mini-action-btn">貼上</button>
+                        <button id="ed-undo-btn" class="mini-action-btn">復原</button>
+                        <button id="ed-redo-btn" class="mini-action-btn">重做</button>
+                        <button id="ed-save-btn" class="mini-action-btn"
+                            style="border-color:#34d399;color:#6ee7b7;">儲存套用</button>
+                        <button id="ed-playtest-btn" class="mini-action-btn"
+                            style="border-color:#38bdf8;color:#7dd3fc;">儲存並試玩</button>
+                        <button id="ed-export-btn" class="mini-action-btn">匯出 .json</button>
+                        <button id="ed-close-btn" class="mini-action-btn">返回</button>
+                    </div>
+                </div>
+
+                <div class="editor-body">
+                    <div class="editor-stage">
+                        <canvas id="editor-canvas"></canvas>
+                        <div class="editor-transport">
+                            <button id="ed-play-btn" class="mini-action-btn">▶ 試聽 (Space)</button>
+                            <input id="ed-scrub" type="range" min="0" max="69" step="0.01" value="0">
+                            <span id="ed-time-label" class="editor-time-label">0.00s / 69.0s</span>
+                        </div>
+                    </div>
+
+                    <div class="editor-sidebar">
+                        <div class="ed-panel">
+                            <h4>格線與預覽</h4>
+                            <div class="ed-field">
+                                <label for="ed-bpm">BPM</label>
+                                <input id="ed-bpm" class="editor-input" type="number" min="40" max="260" step="1"
+                                    value="112">
+                            </div>
+                            <div class="ed-field">
+                                <label for="ed-snap">節拍吸附</label>
+                                <select id="ed-snap" class="editor-select">
+                                    <option value="0">無吸附 (自由)</option>
+                                    <option value="beat1">1/1 拍</option>
+                                    <option value="beat2">1/2 拍</option>
+                                    <option value="beat4" selected>1/4 拍</option>
+                                    <option value="0.05">0.05 秒</option>
+                                    <option value="0.1">0.10 秒</option>
+                                </select>
+                            </div>
+                            <div class="ed-field">
+                                <label for="ed-offset">格線起始(s)</label>
+                                <input id="ed-offset" class="editor-input" type="number" min="0" max="10" step="0.01"
+                                    value="0">
+                            </div>
+                            <div class="ed-field">
+                                <label for="ed-zoom">時間軸縮放</label>
+                                <input id="ed-zoom" type="range" min="10" max="420" step="20" value="240">
+                            </div>
+                            <div class="ed-field">
+                                <label>預覽打擊音效</label>
+                                <button id="ed-hitsound-btn" class="toggle-btn on">開啟</button>
+                            </div>
+                        </div>
+
+                        <div class="ed-panel">
+                            <h4>選中音符</h4>
+                            <div id="ed-inspector-empty" style="font-size: 12px; color: #94a3b8;">
+                                尚未選取音符。點擊音符、切換「框選」或按住 <b>Shift+拖曳</b> 可多選並複製貼上。
+                            </div>
+                            <div id="ed-inspector-form" class="hidden">
+                                <div class="ed-field">
+                                    <label for="ed-note-time">時間 (秒)</label>
+                                    <input id="ed-note-time" class="editor-input" type="number" min="0" max="69"
+                                        step="0.01">
+                                </div>
+                                <div class="ed-field">
+                                    <label for="ed-note-lane">軌道</label>
+                                    <select id="ed-note-lane" class="editor-select">
+                                        <option value="0">D (第 1 軌)</option>
+                                        <option value="1">F (第 2 軌)</option>
+                                        <option value="2">J (第 3 軌)</option>
+                                        <option value="3">K (第 4 軌)</option>
+                                    </select>
+                                </div>
+                                <div class="ed-field">
+                                    <label for="ed-note-dur">Hold 秒數</label>
+                                    <input id="ed-note-dur" class="editor-input" type="number" min="0" max="10"
+                                        step="0.05">
+                                </div>
+                                <div class="btn-group" style="margin-top: 8px;">
+                                    <button id="ed-note-dup" class="mini-action-btn">複製往後</button>
+                                    <button id="ed-note-del" class="mini-action-btn"
+                                        style="border-color:#f87171;color:#fecaca;">刪除 (Del)</button>
+                                </div>
+                            </div>
+                            <div id="ed-multi-form" class="hidden">
+                                <div id="ed-multi-count"
+                                    style="font-size: 13px; font-weight: bold; color: #38bdf8; margin-bottom: 8px;">
+                                    已選取 0 顆音符
+                                </div>
+                                <div class="btn-group" style="margin-top: 4px; gap: 6px;">
+                                    <button id="ed-multi-copy" class="mini-action-btn">複製 (Ctrl+C)</button>
+                                    <button id="ed-multi-paste" class="mini-action-btn">貼上 (Ctrl+V)</button>
+                                    <button id="ed-multi-mirror" class="mini-action-btn">鏡像翻轉</button>
+                                    <button id="ed-multi-shift-back" class="mini-action-btn">-1 拍</button>
+                                    <button id="ed-multi-shift-fwd" class="mini-action-btn">+1 拍</button>
+                                    <button id="ed-multi-clear-sel" class="mini-action-btn">取消選取</button>
+                                    <button id="ed-multi-del" class="mini-action-btn"
+                                        style="border-color:#f87171;color:#fecaca;">刪除選中</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ed-panel">
+                            <h4>快捷操作與說明</h4>
+                            <ul class="ed-hint-list">
+                                <li><b>畫筆點空白 / 上拉</b>：新增 Tap / Hold</li>
+                                <li><b>框選 (B) 或 Shift+拖曳</b>：框選多顆</li>
+                                <li><b>拖曳選中音符</b>：整體移動時間與軌道</li>
+                                <li><b>Ctrl+C / X / V</b>：複製 / 剪下 / 貼上到播放線</li>
+                                <li><b>Ctrl+A</b>：全選；<b>右鍵</b>：刪除單顆</li>
+                                <li><b>滾輪</b>：捲動；<b>Space</b>：試聽 / 暫停</li>
+                            </ul>
+                            <div class="btn-group" style="margin-top: 8px;">
+                                <button id="ed-clear-btn" class="mini-action-btn"
+                                    style="border-color:#f87171;color:#fecaca;">清空全部</button>
+                            </div>
+                            <div id="ed-status" class="status-note" style="margin-top: 6px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <audio id="fallback-audio" src="../media/good.mp3" preload="auto"></audio>
+
+    <script>
+        const canvas = document.getElementById("game");
+        const ctx = canvas.getContext("2d");
+
+        // --- Constants & Configuration ---
+        const LANES = 4;
+        const KEYS = ["KeyD", "KeyF", "KeyJ", "KeyK"];
+        const KEY_LABELS = ["D", "F", "J", "K"];
+        const LANE_COLORS = ["#38bdf8", "#fb7185", "#fb7185", "#38bdf8"];
+        const LANE_GLOW = ["rgba(56,189,248,", "rgba(251,113,133,", "rgba(251,113,133,", "rgba(56,189,248,"];
+
+        const WINDOWS = {
+            perfect: 0.09,
+            great: 0.135,
+            good: 0.165,
+            miss: 0.2
+        };
+
+        const LEAD_IN_SEC = 1.8; // Visual countdown before t=0
+        const ACTIVE_AUDIO_END = 67.4; // good.mp3 fades to silence at 67.4s (total file 80.784s)
+        const SONG_FINISH_TIME = 69.0; // Show results cleanly right after final chord
+
+        const DIFF_KEYS = ["easy", "normal", "hard", "expert"];
+        const DIFF_CONFIG = {
+            easy: { label: "簡單", minGap: 0.36, keepRatio: 0.55, chordProb: 0.0, holdProb: 0.30 },
+            normal: { label: "普通", minGap: 0.20, keepRatio: 0.82, chordProb: 0.16, holdProb: 0.32 },
+            hard: { label: "困難", minGap: 0.12, keepRatio: 1.00, chordProb: 0.32, holdProb: 0.26 },
+            expert: { label: "台灣", minGap: 0.03, keepRatio: 1.00, chordProb: 0.64, holdProb: 0.26 }
+        };
+        const HOLD_RECORD_MIN_SEC = 0.20; // 長按 >= 200ms 錄製為 Hold 音符
+
+        // --- Persistent Settings ---
+        const storage = {
+            get(k, fallback) {
+                try {
+                    const v = localStorage.getItem("tw_rhythm_" + k);
+                    return v !== null ? JSON.parse(v) : fallback;
+                } catch { return fallback; }
+            },
+            set(k, v) {
+                try { localStorage.setItem("tw_rhythm_" + k, JSON.stringify(v)); } catch { }
+            }
+        };
+
+        const state = {
+            mode: "menu", // menu | playing | paused | result
+            diff: storage.get("diff", "normal"),
+            speedMul: storage.get("speedMul", 2.2),
+            offsetMs: storage.get("offsetMs", 0),
+            volume: storage.get("volume", 85),
+            hitVolume: storage.get("hitVolume", 90),
+            hitSound: storage.get("hitSound", true),
+            hitNoiseBuf: null,
+
+            // Audio & Chart
+            audioCtx: null,
+            audioBuffer: null,
+            sourceNode: null,
+            gainNode: null,
+            analyserNode: null,
+            freqData: null,
+            usingFallbackAudio: false,
+            fallbackAudioEl: document.getElementById("fallback-audio"),
+            defaultCharts: {}, // 自動解析 / 內建預設譜面
+            charts: {}, // 目前各難度使用中的譜面 { easy: [], normal: [], hard: [] }
+            chartSource: { easy: "auto", normal: "auto", hard: "auto", expert: "auto" }, // "auto" | "fallback" | "custom"
+            analysisReady: false,
+
+            // Debug Recording
+            debugMode: new URLSearchParams(window.location.search).get("debug") === "1",
+            isRecording: false,
+            recNotes: [],
+            recActiveHolds: [null, null, null, null], // pressTime per lane
+            recSaveTarget: storage.get("diff", "normal"),
+            pendingLoadDiff: "normal",
+
+            // Timing
+            playStartCtxTime: 0,
+            fallbackBasePerf: 0,
+            lastAudioTimeSeen: 0,
+            pausedSongTime: -LEAD_IN_SEC,
+            songTime: -LEAD_IN_SEC,
+
+            // Gameplay
+            notes: [],
+            keyDown: [false, false, false, false],
+            laneFlash: [0, 0, 0, 0],
+            activePointers: new Map(),
+            combo: 0,
+            maxCombo: 0,
+            rawPoints: 0,
+            maxRawPoints: 1,
+            accSum: 0,
+            judgedCount: 0,
+            counts: { perfect: 0, great: 0, good: 0, miss: 0 },
+            lastJudge: null, // { text, color, deltaMs, age }
+            particles: [],
+            holdSparkTimer: 0
+        };
+
+        // --- DOM Elements ---
+        const menuOverlay = document.getElementById("menu-overlay");
+        const pauseOverlay = document.getElementById("pause-overlay");
+        const resultOverlay = document.getElementById("result-overlay");
+        const hudControls = document.getElementById("hud-controls");
+        const startBtn = document.getElementById("start-btn");
+        const menuStatus = document.getElementById("menu-status");
+        const bestScoreSide = document.getElementById("best-score-side");
+        const editorOverlay = document.getElementById("editor-overlay");
+        const edCanvas = document.getElementById("editor-canvas");
+        const edCtx = edCanvas.getContext("2d");
+        const edDiffSelect = document.getElementById("ed-diff-select");
+        const edCountBadge = document.getElementById("ed-count-badge");
+        const edScrub = document.getElementById("ed-scrub");
+        const edTimeLabel = document.getElementById("ed-time-label");
+        const edPlayBtn = document.getElementById("ed-play-btn");
+        const edBpmInput = document.getElementById("ed-bpm");
+        const edSnapSelect = document.getElementById("ed-snap");
+        const edOffsetInput = document.getElementById("ed-offset");
+        const edZoomRange = document.getElementById("ed-zoom");
+        const edHitSoundBtn = document.getElementById("ed-hitsound-btn");
+        const edInspectorEmpty = document.getElementById("ed-inspector-empty");
+        const edInspectorForm = document.getElementById("ed-inspector-form");
+        const edMultiForm = document.getElementById("ed-multi-form");
+        const edMultiCount = document.getElementById("ed-multi-count");
+        const edToolDrawBtn = document.getElementById("ed-tool-draw");
+        const edToolSelectBtn = document.getElementById("ed-tool-select");
+        const edNoteTime = document.getElementById("ed-note-time");
+        const edNoteLane = document.getElementById("ed-note-lane");
+        const edNoteDur = document.getElementById("ed-note-dur");
+        const edStatus = document.getElementById("ed-status");
+
+        const chartModal = document.getElementById("chart-modal");
+        const recFinishOverlay = document.getElementById("rec-finish-overlay");
+        const debugModeBtn = document.getElementById("debug-mode-btn");
+        const btnRecUndo = document.getElementById("btn-rec-undo");
+        const btnRecFinish = document.getElementById("btn-rec-finish");
+        const btnRetryHud = document.getElementById("btn-retry-hud");
+        const chartFileInput = document.getElementById("chart-file-input");
+        const chartJsonInput = document.getElementById("chart-json-input");
+        const chartMgrStatus = document.getElementById("chart-mgr-status");
+
+        const speedRange = document.getElementById("speed-range");
+        const speedVal = document.getElementById("speed-val");
+        const offsetRange = document.getElementById("offset-range");
+        const offsetVal = document.getElementById("offset-val");
+        const volRange = document.getElementById("vol-range");
+        const volVal = document.getElementById("vol-val");
+        const hitVolRange = document.getElementById("hitvol-range");
+        const hitVolVal = document.getElementById("hitvol-val");
+        const hitSoundToggle = document.getElementById("hitsound-toggle");
+
+        // --- Canvas Sizing (HiDPI) ---
+        let viewW = 500;
+        let viewH = 800;
+        let dpr = 1;
+
+        function resizeCanvas() {
+            const shell = document.getElementById("game-shell");
+            const rect = shell.getBoundingClientRect();
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            viewW = rect.width;
+            viewH = rect.height;
+            canvas.width = Math.round(viewW * dpr);
+            canvas.height = Math.round(viewH * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+
+        // --- Audio Analysis & Deterministic Chart Generation ---
+        function computeAudioOnsets(audioBuffer) {
+            const data = audioBuffer.getChannelData(0);
+            const sr = audioBuffer.sampleRate;
+            const hopSec = 0.01; // 10ms resolution
+            const hop = Math.max(1, Math.floor(sr * hopSec));
+            const win = Math.max(hop * 2, Math.floor(sr * 0.025));
+            const maxSample = Math.min(data.length, Math.floor(ACTIVE_AUDIO_END * sr));
+            const frames = Math.floor((maxSample - win) / hop);
+
+            const rms = new Float32Array(frames);
+            const flux = new Float32Array(frames);
+
+            for (let i = 0; i < frames; i++) {
+                const start = i * hop;
+                let sumSq = 0;
+                let diffSum = 0;
+                for (let j = 0; j < win; j++) {
+                    const s = data[start + j];
+                    sumSq += s * s;
+                    if (j > 0) {
+                        diffSum += Math.abs(s - data[start + j - 1]);
+                    }
+                }
+                rms[i] = Math.sqrt(sumSq / win);
+                flux[i] = diffSum / win;
+            }
+
+            // Combined onset strength: positive RMS jump + attack flux jump
+            const onset = new Float32Array(frames);
+            for (let i = 2; i < frames; i++) {
+                const dRms = Math.max(0, rms[i] - rms[i - 2]);
+                const dFlux = Math.max(0, flux[i] - flux[i - 2]);
+                onset[i] = dRms * 1.3 + dFlux * 1.8;
+            }
+
+            // Adaptive local threshold (moving average + std dev)
+            const halfWin = 35; // +-0.35s
+            const peaks = [];
+            for (let i = 3; i < frames - 3; i++) {
+                const t = i * hopSec;
+                if (t < 0.45 || t > ACTIVE_AUDIO_END - 0.5) continue;
+
+                // Local peak check
+                if (onset[i] <= onset[i - 1] || onset[i] < onset[i + 1]) continue;
+
+                const lo = Math.max(0, i - halfWin);
+                const hi = Math.min(frames - 1, i + halfWin);
+                let sum = 0;
+                for (let k = lo; k <= hi; k++) sum += onset[k];
+                const mean = sum / (hi - lo + 1);
+
+                let varSum = 0;
+                for (let k = lo; k <= hi; k++) {
+                    const d = onset[k] - mean;
+                    varSum += d * d;
+                }
+                const std = Math.sqrt(varSum / (hi - lo + 1));
+
+                // Ignore very quiet background frames
+                if (rms[i] < 0.015) continue;
+
+                const zScore = (onset[i] - mean) / (std + 1e-5);
+                if (zScore > 0.20) {
+                    // Check sustained energy with brief dip tolerance for Hold Notes
+                    let sustainFrames = 0;
+                    let dipGrace = 0;
+                    const baseE = Math.max(0.018, rms[i] * 0.42);
+                    for (let k = i + 1; k < Math.min(frames, i + 120); k++) {
+                        if (rms[k] >= baseE) {
+                            sustainFrames++;
+                            dipGrace = 0;
+                        } else if (dipGrace < 3) {
+                            dipGrace++;
+                            sustainFrames++;
+                        } else {
+                            break;
+                        }
+                    }
+                    peaks.push({
+                        t: +t.toFixed(3),
+                        strength: zScore,
+                        sustain: +(sustainFrames * hopSec).toFixed(3)
+                    });
+                }
+            }
+            return peaks;
+        }
+
+        function buildChartFromPeaks(peaks, diffKey) {
+            if (!peaks || peaks.length < 50) {
+                return buildFallbackChart(diffKey);
+            }
+            const cfg = DIFF_CONFIG[diffKey];
+            const sortedStrengths = peaks.map(p => p.strength).sort((a, b) => a - b);
+            const cutoffIdx = Math.min(
+                sortedStrengths.length - 1,
+                Math.floor((1 - cfg.keepRatio) * sortedStrengths.length)
+            );
+            const strengthCutoff = sortedStrengths[cutoffIdx];
+            const chordCutoff = sortedStrengths[Math.min(sortedStrengths.length - 1, Math.floor(sortedStrengths.length * 0.72))];
+
+            const filtered = [];
+            let lastTime = -10;
+
+            for (let i = 0; i < peaks.length; i++) {
+                const p = peaks[i];
+                if (p.strength < strengthCutoff) continue;
+                if (p.t - lastTime < cfg.minGap) {
+                    // Replace if noticeably stronger and very close
+                    if (filtered.length > 0 && p.t - filtered[filtered.length - 1].t < 0.06 && p.strength > filtered[filtered.length - 1].strength * 1.25) {
+                        filtered[filtered.length - 1] = p;
+                        lastTime = p.t;
+                    }
+                    continue;
+                }
+                filtered.push(p);
+                lastTime = p.t;
+            }
+
+            // Ensure comfortable minimum note density if a section is sparse
+            const notes = [];
+            let prevLane = 1;
+            let prevPrevLane = 0;
+            let dir = 1;
+            let idCounter = 1;
+            const laneBusyUntil = [0, 0, 0, 0];
+
+            for (let i = 0; i < filtered.length; i++) {
+                const p = filtered[i];
+                const nextT = i + 1 < filtered.length ? filtered[i + 1].t : ACTIVE_AUDIO_END;
+                const gapPrev = i > 0 ? p.t - filtered[i - 1].t : 1.0;
+
+                // Deterministic musical lane selection
+                let lane;
+                if (gapPrev < 0.22) {
+                    // Fast run -> smooth staircase or trill
+                    lane = prevLane + dir;
+                    if (lane >= LANES || lane < 0) {
+                        dir = -dir;
+                        lane = prevLane + dir;
+                    }
+                } else {
+                    // Use hashed strength + index to avoid repetitive jacks
+                    const hash = Math.floor((p.t * 100 + p.strength * 37 + i * 13) % 4);
+                    lane = hash;
+                    if (lane === prevLane) {
+                        lane = (lane + (i % 2 === 0 ? 1 : 3)) % LANES;
+                    }
+                    if (lane === prevPrevLane && gapPrev < 0.35) {
+                        lane = (lane + 1) % LANES;
+                    }
+                }
+
+                // Avoid overlap with active hold note in that lane
+                if (p.t < laneBusyUntil[lane] + 0.14) {
+                    const freeLane = [0, 1, 2, 3].find(l => p.t >= laneBusyUntil[l] + 0.14);
+                    if (freeLane === undefined) continue;
+                    lane = freeLane;
+                }
+
+                // Determine if this note should be a Hold Note
+                let duration = 0;
+                const maxAvail = nextT - p.t - 0.12;
+                const holdSeed = ((i * 29 + Math.floor(p.t * 10)) % 100) / 100;
+                if (maxAvail >= 0.30 && (p.sustain >= 0.24 || maxAvail >= 0.55) && holdSeed < cfg.holdProb) {
+                    const targetDur = Math.max(p.sustain * 0.68, maxAvail * 0.62);
+                    duration = Math.min(0.95, Math.max(0.28, Math.min(targetDur, maxAvail)));
+                    duration = +duration.toFixed(3);
+                }
+
+                notes.push({
+                    id: idCounter++,
+                    time: p.t,
+                    lane,
+                    duration,
+                    hit: false,
+                    missed: false,
+                    holding: false,
+                    holdCompleted: false,
+                    headJudged: false
+                });
+                laneBusyUntil[lane] = p.t + duration;
+
+                // Accent double-note (chord) on strong peaks
+                if (cfg.chordProb > 0 && duration === 0 && p.strength >= chordCutoff) {
+                    const chordSeed = ((i * 17 + Math.floor(p.strength * 10)) % 100) / 100;
+                    if (chordSeed < cfg.chordProb) {
+                        const partnerOptions = lane < 2 ? [2, 3] : [0, 1];
+                        const partner = partnerOptions[i % partnerOptions.length];
+                        if (p.t >= laneBusyUntil[partner] + 0.14) {
+                            notes.push({
+                                id: idCounter++,
+                                time: p.t,
+                                lane: partner,
+                                duration: 0,
+                                hit: false,
+                                missed: false,
+                                holding: false,
+                                holdCompleted: false,
+                                headJudged: false
+                            });
+                            laneBusyUntil[partner] = p.t;
+                        }
+                    }
+                }
+
+                prevPrevLane = prevLane;
+                prevLane = lane;
+            }
+            return notes;
+        }
+
+        // Fallback deterministic chart (~112 BPM march pattern) when file:// blocks fetch()
+        function buildFallbackChart(diffKey) {
+            const beat = 60 / 112; // ~0.5357s
+            const step = diffKey === "easy" ? beat : diffKey === "normal" ? beat / 2 : beat / 4;
+            const notes = [];
+            let idCounter = 1;
+            let lane = 0;
+            let dir = 1;
+
+            for (let idx = 0, t = 0.75; t < ACTIVE_AUDIO_END - 0.8; idx++, t += step) {
+                const time = +t.toFixed(3);
+                // Musical phrasing rest every 16 beats
+                if (diffKey === "easy" && idx % 8 === 7) continue;
+                if (diffKey === "normal" && idx % 16 === 15) continue;
+                if (diffKey === "hard" && idx % 4 === 3 && idx % 8 !== 7) continue;
+
+                let duration = 0;
+                if (idx % 8 === 0 && diffKey !== "hard" && diffKey !== "expert") {
+                    duration = +(beat * 0.75).toFixed(3);
+                } else if ((diffKey === "hard" || diffKey === "expert") && idx % 16 === 0) {
+                    duration = +(beat * 0.5).toFixed(3);
+                }
+
+                notes.push({
+                    id: idCounter++,
+                    time,
+                    lane,
+                    duration,
+                    hit: false,
+                    missed: false,
+                    holding: false,
+                    holdCompleted: false,
+                    headJudged: false
+                });
+
+                if (diffKey !== "easy" && idx % 8 === 4 && duration === 0) {
+                    const pair = (lane + 2) % LANES;
+                    notes.push({
+                        id: idCounter++,
+                        time,
+                        lane: pair,
+                        duration: 0,
+                        hit: false,
+                        missed: false,
+                        holding: false,
+                        holdCompleted: false,
+                        headJudged: false
+                    });
+                }
+
+                if (idx % 4 === 3) {
+                    lane = (lane + 2) % LANES;
+                } else {
+                    lane += dir;
+                    if (lane >= LANES || lane < 0) {
+                        dir = -dir;
+                        lane += dir * 2;
+                    }
+                }
+            }
+            return notes;
+        }
+
+        function normalizeChartArray(arr) {
+            if (!Array.isArray(arr)) throw new Error("譜面必須為音符陣列");
+            const cleaned = [];
+            let idCounter = 1;
+            for (const raw of arr) {
+                if (!raw || typeof raw !== "object") continue;
+                const time = Number(raw.time ?? raw.t);
+                const lane = Number(raw.lane ?? raw.l);
+                let duration = Number(raw.duration ?? raw.dur ?? raw.hold ?? 0);
+                if ((!duration || Number.isNaN(duration)) && raw.endTime !== undefined) {
+                    duration = Number(raw.endTime) - time;
+                }
+                if (!Number.isFinite(time) || !Number.isInteger(lane) || lane < 0 || lane >= LANES) continue;
+                if (!Number.isFinite(duration) || duration < 0) duration = 0;
+                if (duration > 0 && duration < 0.08) duration = 0;
+                cleaned.push({
+                    id: idCounter++,
+                    time: +Math.max(0, time).toFixed(3),
+                    lane,
+                    duration: +duration.toFixed(3),
+                    hit: false,
+                    missed: false,
+                    holding: false,
+                    holdCompleted: false,
+                    headJudged: false
+                });
+            }
+            cleaned.sort((a, b) => a.time - b.time || a.lane - b.lane);
+            cleaned.forEach((n, idx) => { n.id = idx + 1; });
+            return cleaned;
+        }
+
+        function exportChartJson(diffKey) {
+            const notes = state.charts[diffKey] || [];
+            return notes.map(n => {
+                const obj = { time: +n.time.toFixed(3), lane: n.lane };
+                if (n.duration > 0) obj.duration = +n.duration.toFixed(3);
+                return obj;
+            });
+        }
+
+        function applyCustomChart(diffKey, rawNotes, persist = true) {
+            const normalized = normalizeChartArray(rawNotes);
+            if (normalized.length === 0) throw new Error("匯入的譜面沒有有效音符");
+            state.charts[diffKey] = normalized;
+            state.chartSource[diffKey] = "custom";
+            if (persist) {
+                storage.set("custom_chart_" + diffKey, exportChartJson(diffKey));
+            }
+            updateDifficultyLabels();
+            return normalized.length;
+        }
+
+        function resetCustomChart(diffKey) {
+            try { localStorage.removeItem("tw_rhythm_custom_chart_" + diffKey); } catch { }
+            state.charts[diffKey] = (state.defaultCharts[diffKey] || []).map(n => ({ ...n }));
+            state.chartSource[diffKey] = state.usingFallbackAudio ? "fallback" : "auto";
+            updateDifficultyLabels();
+        }
+
+        function parseAndImportChart(text, targetDiff) {
+            const parsed = JSON.parse(text);
+            if (Array.isArray(parsed)) {
+                const count = applyCustomChart(targetDiff, parsed);
+                return { mode: "single", diff: targetDiff, count };
+            }
+            if (parsed && typeof parsed === "object") {
+                if (Array.isArray(parsed.notes)) {
+                    const d = DIFF_KEYS.includes(parsed.difficulty) ? parsed.difficulty : targetDiff;
+                    const count = applyCustomChart(d, parsed.notes);
+                    return { mode: "single", diff: d, count };
+                }
+                const loaded = [];
+                for (const d of DIFF_KEYS) {
+                    if (Array.isArray(parsed[d])) {
+                        const count = applyCustomChart(d, parsed[d]);
+                        loaded.push(`${DIFF_CONFIG[d].label}(${count})`);
+                    }
+                }
+                if (loaded.length > 0) {
+                    return { mode: "bundle", summary: loaded.join("、") };
+                }
+            }
+            throw new Error("格式不符，請提供音符陣列或含 easy/normal/hard/expert 的 JSON");
+        }
+
+        function loadSavedCustomCharts() {
+            for (const d of DIFF_KEYS) {
+                const saved = storage.get("custom_chart_" + d, null);
+                if (Array.isArray(saved) && saved.length > 0) {
+                    try {
+                        applyCustomChart(d, saved, false);
+                    } catch { }
+                }
+            }
+        }
+
+        function updateDifficultyLabels() {
+            for (const key of DIFF_KEYS) {
+                const arr = state.charts[key] || [];
+                const holds = arr.filter(n => n.duration > 0).length;
+                const metaEl = document.getElementById("meta-" + key);
+                if (metaEl) metaEl.textContent = `${arr.length} 音符 (${holds} Hold)`;
+                const isCustom = state.chartSource[key] === "custom";
+                const tagEl = document.getElementById("tag-" + key);
+                if (tagEl) tagEl.classList.toggle("hidden", !isCustom);
+
+                const slotInfo = document.getElementById("slot-info-" + key);
+                if (slotInfo) {
+                    const srcText = isCustom ? "自訂譜面" : (state.usingFallbackAudio ? "內建節拍" : "音訊分析預設");
+                    slotInfo.textContent = `${srcText} ｜ ${arr.length} 音符（Tap ${arr.length - holds} / Hold ${holds}）`;
+                }
+            }
+            const best = storage.get("best_" + state.diff, null);
+            bestScoreSide.textContent = best ? `最高分 (${DIFF_CONFIG[state.diff].label})：${best.score}` : `最高分 (${DIFF_CONFIG[state.diff].label})：尚無紀錄`;
+            const curSrc = state.chartSource[state.diff];
+        }
+
+        async function initAudioAndCharts() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                state.audioCtx = new AudioCtx();
+                state.gainNode = state.audioCtx.createGain();
+                state.analyserNode = state.audioCtx.createAnalyser();
+                state.analyserNode.fftSize = 64;
+                state.freqData = new Uint8Array(state.analyserNode.frequencyBinCount);
+                state.gainNode.gain.value = state.volume / 100;
+                state.analyserNode.connect(state.gainNode);
+                state.gainNode.connect(state.audioCtx.destination);
+
+                const resp = await fetch("../media/good.mp3");
+                if (!resp.ok) throw new Error("HTTP " + resp.status);
+                const buf = await resp.arrayBuffer();
+                state.audioBuffer = await state.audioCtx.decodeAudioData(buf);
+
+                const peaks = computeAudioOnsets(state.audioBuffer);
+                for (const d of DIFF_KEYS) {
+                    state.defaultCharts[d] = buildChartFromPeaks(peaks, d);
+                }
+                state.usingFallbackAudio = false;
+
+                menuStatus.textContent = "音訊解析完成！已依實際旋律波形生成 4K 譜面（含 Hold）";
+            } catch (err) {
+                state.usingFallbackAudio = true;
+                for (const d of DIFF_KEYS) {
+                    state.defaultCharts[d] = buildFallbackChart(d);
+                }
+                menuStatus.textContent = "已載入內建節拍譜面，點擊「開始演奏」即可遊玩";
+            }
+
+            for (const d of DIFF_KEYS) {
+                state.charts[d] = state.defaultCharts[d].map(n => ({ ...n }));
+                state.chartSource[d] = state.usingFallbackAudio ? "fallback" : "auto";
+            }
+            loadSavedCustomCharts();
+
+            state.analysisReady = true;
+            startBtn.disabled = false;
+            renderDebugModeUI();
+            updateDifficultyLabels();
+        }
+
+        // --- Tactile Synthesized Hit Sound ---
+        function ensureHitNoiseBuffer(ctxAudio) {
+            if (state.hitNoiseBuf && state.hitNoiseBuf.sampleRate === ctxAudio.sampleRate) {
+                return state.hitNoiseBuf;
+            }
+            const len = Math.floor(ctxAudio.sampleRate * 0.045);
+            const buf = ctxAudio.createBuffer(1, len, ctxAudio.sampleRate);
+            const ch = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) {
+                ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctxAudio.sampleRate * 0.008));
+            }
+            state.hitNoiseBuf = buf;
+            return buf;
+        }
+
+        function triggerHitSoundNodes(ctxAudio, isHold) {
+            const masterVol = Math.max(0.05, (state.hitVolume / 100) * 0.95);
+            const now = ctxAudio.currentTime;
+
+            // Layer 1: Crisp percussive snap (bandpass noise burst)
+            const noise = ctxAudio.createBufferSource();
+            noise.buffer = ensureHitNoiseBuffer(ctxAudio);
+            const filter = ctxAudio.createBiquadFilter();
+            filter.type = "bandpass";
+            filter.frequency.setValueAtTime(isHold ? 2200 : 3200, now);
+            filter.Q.setValueAtTime(1.1, now);
+            const noiseGain = ctxAudio.createGain();
+            noiseGain.gain.setValueAtTime(0.65 * masterVol, now);
+            noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+            noise.connect(filter);
+            filter.connect(noiseGain);
+            noiseGain.connect(ctxAudio.destination);
+            noise.start(now);
+            noise.stop(now + 0.045);
+
+            // Layer 2: Punchy tonal transient
+            const osc = ctxAudio.createOscillator();
+            const g = ctxAudio.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(isHold ? 920 : 1280, now);
+            osc.frequency.exponentialRampToValueAtTime(210, now + 0.042);
+            g.gain.setValueAtTime(0.45 * masterVol, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
+            osc.connect(g);
+            g.connect(ctxAudio.destination);
+            osc.start(now);
+            osc.stop(now + 0.052);
+        }
+
+        function playHitTick(isHold = false, force = false) {
+            if (!force && (!state.hitSound || state.hitVolume <= 0)) return;
+            if (!state.audioCtx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                state.audioCtx = new AudioCtx();
+            }
+            if (state.audioCtx.state === "suspended") {
+                state.audioCtx.resume()
+                    .then(() => triggerHitSoundNodes(state.audioCtx, isHold))
+                    .catch(() => { });
+                return;
+            }
+            triggerHitSoundNodes(state.audioCtx, isHold);
+        }
+
+        // --- Playback Control ---
+        function stopAudio() {
+            if (state.sourceNode) {
+                try { state.sourceNode.stop(); } catch { }
+                try { state.sourceNode.disconnect(); } catch { }
+                state.sourceNode = null;
+            }
+            state.fallbackAudioEl.pause();
+        }
+
+        function startAudioAt(songTime) {
+            stopAudio();
+            if (!state.usingFallbackAudio && state.audioBuffer && state.audioCtx) {
+                if (state.audioCtx.state === "suspended") {
+                    state.audioCtx.resume();
+                }
+                const src = state.audioCtx.createBufferSource();
+                src.buffer = state.audioBuffer;
+                src.connect(state.analyserNode);
+
+                if (songTime < 0) {
+                    const delay = -songTime;
+                    state.playStartCtxTime = state.audioCtx.currentTime + delay;
+                    src.start(state.playStartCtxTime, 0);
+                } else {
+                    state.playStartCtxTime = state.audioCtx.currentTime - songTime;
+                    src.start(state.audioCtx.currentTime, songTime);
+                }
+                state.sourceNode = src;
+            } else {
+                const el = state.fallbackAudioEl;
+                el.volume = state.volume / 100;
+                state.fallbackBasePerf = performance.now() - songTime * 1000;
+                state.lastAudioTimeSeen = -1;
+                if (songTime >= 0) {
+                    el.currentTime = songTime;
+                    el.play().catch(() => { });
+                } else {
+                    el.currentTime = 0;
+                }
+            }
+        }
+
+        function getCurrentSongTime() {
+            const offsetSec = state.offsetMs / 1000;
+            if (!state.usingFallbackAudio && state.audioCtx && state.sourceNode) {
+                return (state.audioCtx.currentTime - state.playStartCtxTime) - offsetSec;
+            }
+            const el = state.fallbackAudioEl;
+            const perfSongTime = (performance.now() - state.fallbackBasePerf) / 1000;
+            if (perfSongTime >= 0 && el.paused && (state.mode === "playing" || editor.playing)) {
+                el.play().catch(() => { });
+            }
+            if (!el.paused && el.currentTime > 0) {
+                if (Math.abs(el.currentTime - state.lastAudioTimeSeen) > 0.001) {
+                    state.lastAudioTimeSeen = el.currentTime;
+                    // Gently sync perf clock to audio element to eliminate drift & jitter
+                    state.fallbackBasePerf = performance.now() - el.currentTime * 1000;
+                }
+                return ((performance.now() - state.fallbackBasePerf) / 1000) - offsetSec;
+            }
+            return perfSongTime - offsetSec;
+        }
+
+        // --- Start / Pause / Finish ---
+        async function startGame(forcePlay = false) {
+            if (!state.analysisReady) return;
+            if (state.audioCtx && state.audioCtx.state === "suspended") {
+                await state.audioCtx.resume();
+            }
+
+            state.isRecording = state.debugMode && !forcePlay;
+            state.recNotes = [];
+            state.recActiveHolds = [null, null, null, null];
+            state.recSaveTarget = state.diff;
+
+            const baseChart = state.isRecording ? [] : (state.charts[state.diff] || []);
+            state.notes = baseChart.map(n => ({ ...n, hit: false, missed: false, holding: false, holdCompleted: false, headJudged: false }));
+            state.combo = 0;
+            state.maxCombo = 0;
+            state.rawPoints = 0;
+            state.maxRawPoints = Math.max(1, state.notes.reduce((acc, n) => acc + (n.duration > 0 ? 450 : 300), 0));
+            state.accSum = 0;
+            state.judgedCount = 0;
+            state.counts = { perfect: 0, great: 0, good: 0, miss: 0 };
+            state.lastJudge = null;
+            state.particles = [];
+            state.keyDown = [false, false, false, false];
+            state.laneFlash = [0, 0, 0, 0];
+            state.songTime = -LEAD_IN_SEC;
+
+            btnRecUndo.classList.toggle("hidden", !state.isRecording);
+            btnRecFinish.classList.toggle("hidden", !state.isRecording);
+            btnRetryHud.classList.toggle("hidden", state.isRecording);
+
+            menuOverlay.classList.add("hidden");
+            pauseOverlay.classList.add("hidden");
+            resultOverlay.classList.add("hidden");
+            chartModal.classList.add("hidden");
+            recFinishOverlay.classList.add("hidden");
+            hudControls.classList.remove("hidden");
+
+            state.mode = "playing";
+            startAudioAt(-LEAD_IN_SEC);
+        }
+
+        function pauseGame() {
+            if (state.mode !== "playing") return;
+            if (state.isRecording) {
+                for (let l = 0; l < LANES; l++) {
+                    if (state.recActiveHolds[l] !== null) finalizeRecordedLane(l, state.songTime);
+                }
+            }
+            state.pausedSongTime = getCurrentSongTime() + state.offsetMs / 1000;
+            stopAudio();
+            state.mode = "paused";
+            pauseOverlay.classList.remove("hidden");
+        }
+
+        function resumeGame() {
+            if (state.mode !== "paused") return;
+            pauseOverlay.classList.add("hidden");
+            state.mode = "playing";
+            startAudioAt(state.pausedSongTime);
+        }
+
+        function backToMenu() {
+            stopAudio();
+            state.mode = "menu";
+            state.isRecording = false;
+            pauseOverlay.classList.add("hidden");
+            resultOverlay.classList.add("hidden");
+            chartModal.classList.add("hidden");
+            recFinishOverlay.classList.add("hidden");
+            hudControls.classList.add("hidden");
+            menuOverlay.classList.remove("hidden");
+            updateDifficultyLabels();
+        }
+
+        function finalizeRecordedLane(lane, currentSongTime) {
+            const startT = state.recActiveHolds[lane];
+            if (startT === null) return;
+            state.recActiveHolds[lane] = null;
+            const endT = Math.max(startT, currentSongTime);
+            const held = endT - startT;
+            const duration = held >= HOLD_RECORD_MIN_SEC ? +held.toFixed(3) : 0;
+            state.recNotes.push({
+                time: +startT.toFixed(3),
+                lane,
+                duration
+            });
+            if (duration > 0) {
+                playHitTick(true);
+                spawnBurst(lane, "#facc15", 10);
+            }
+        }
+
+        function undoLastRecordedNote() {
+            if (!state.isRecording || state.recNotes.length === 0) return;
+            state.recNotes.pop();
+            state.lastJudge = { text: "已撤銷上一顆", color: "#fb923c", deltaMs: null, age: 0 };
+        }
+
+        function renderRecTargetButtons() {
+            document.querySelectorAll("[data-rec-target]").forEach(btn => {
+                const isSel = btn.dataset.recTarget === state.recSaveTarget;
+                btn.classList.toggle("debug-on", isSel);
+                btn.style.borderColor = isSel ? "#facc15" : "";
+                btn.style.color = isSel ? "#facc15" : "";
+            });
+        }
+
+        function finishRecording() {
+            const t = Math.max(0.05, state.songTime);
+            for (let l = 0; l < LANES; l++) {
+                if (state.recActiveHolds[l] !== null) finalizeRecordedLane(l, t);
+            }
+            stopAudio();
+            state.mode = "rec_result";
+            state.isRecording = false;
+            hudControls.classList.add("hidden");
+            pauseOverlay.classList.add("hidden");
+
+            state.recNotes.sort((a, b) => a.time - b.time || a.lane - b.lane);
+            const holds = state.recNotes.filter(n => n.duration > 0).length;
+            const taps = state.recNotes.length - holds;
+            document.getElementById("rec-summary-text").textContent =
+                `共錄製 ${state.recNotes.length} 顆音符（Tap：${taps} ／ Hold：${holds}）`;
+            document.getElementById("rec-finish-status").textContent = "";
+            renderRecTargetButtons();
+            recFinishOverlay.classList.remove("hidden");
+        }
+
+        function finishGame() {
+            stopAudio();
+            state.mode = "result";
+            hudControls.classList.add("hidden");
+            resultOverlay.classList.remove("hidden");
+
+            const acc = state.judgedCount > 0 ? (state.accSum / state.judgedCount) * 100 : 100;
+            const score = Math.round((state.rawPoints / state.maxRawPoints) * 1000000);
+
+            let grade = "D", gradeColor = "#94a3b8";
+            if (acc >= 98) { grade = "SS"; gradeColor = "#fde047"; }
+            else if (acc >= 94) { grade = "S"; gradeColor = "#facc15"; }
+            else if (acc >= 88) { grade = "A"; gradeColor = "#38bdf8"; }
+            else if (acc >= 80) { grade = "B"; gradeColor = "#4ade80"; }
+            else if (acc >= 70) { grade = "C"; gradeColor = "#fb923c"; }
+
+            const prevBest = storage.get("best_" + state.diff, null);
+            let isNewRecord = false;
+            if (!prevBest || score > prevBest.score) {
+                storage.set("best_" + state.diff, { score, acc: +acc.toFixed(2), grade });
+                isNewRecord = true;
+            }
+
+            const gradeEl = document.getElementById("result-grade");
+            gradeEl.textContent = grade;
+            gradeEl.style.color = gradeColor;
+
+            document.getElementById("result-score-line").innerHTML =
+                String(score).padStart(7, "0") + (isNewRecord ? '<span class="best-tag">NEW BEST!</span>' : "");
+            document.getElementById("res-acc").textContent = acc.toFixed(2) + "%";
+            document.getElementById("res-combo").textContent = state.maxCombo;
+            document.getElementById("res-perfect").textContent = state.counts.perfect;
+            document.getElementById("res-great").textContent = state.counts.great;
+            document.getElementById("res-good").textContent = state.counts.good;
+            document.getElementById("res-miss").textContent = state.counts.miss;
+        }
+
+        // --- Judgement & Particles ---
+        function spawnBurst(lane, color, count = 24) {
+            const laneW = getLaneWidth();
+            const startX = getBoardLeft() + lane * laneW + laneW / 2;
+            const judgeY = getJudgeY();
+            for (let i = 0; i < count; i++) {
+                const angle = -Math.PI * (0.45 + Math.random() * 0.1);
+                const spd = 500 + Math.random() * 500;
+                state.particles.push({
+                    x: startX + (Math.random() - 0.5) * laneW * 0.75,
+                    y: judgeY,
+                    vx: Math.cos(angle) * spd * 0.1,
+                    vy: Math.sin(angle) * spd,
+                    life: 1.0,
+                    size: 2 + (-(Math.cos(Math.PI * Math.random()) - 1) / 2) * 5,
+                    color
+                });
+            }
+        }
+
+        function registerJudgement(kind, deltaSec, points, accWeight) {
+            state.counts[kind]++;
+            state.judgedCount++;
+            state.accSum += accWeight;
+            state.rawPoints += points;
+
+            if (kind === "miss") {
+                state.combo = 0;
+            } else {
+                state.combo++;
+                if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+            }
+
+            const labels = {
+                perfect: { text: "愛台！", color: "#facc15" },
+                great: { text: "好棒", color: "#38bdf8" },
+                good: { text: "尚可", color: "#4ade80" },
+                miss: { text: "遺失", color: "#f87171" }
+            };
+            const info = labels[kind];
+            state.lastJudge = {
+                text: info.text,
+                color: info.color,
+                deltaMs: deltaSec !== null ? Math.round(deltaSec * 1000) : null,
+                age: 0
+            };
+        }
+
+        function handleLanePress(lane) {
+            if (state.keyDown[lane]) return;
+            state.keyDown[lane] = true;
+            state.laneFlash[lane] = 1.0;
+
+            if (state.mode !== "playing") return;
+
+            if (state.isRecording) {
+                if (state.songTime < -0.15) return;
+                state.recActiveHolds[lane] = Math.max(0.05, state.songTime);
+                playHitTick(false);
+                spawnBurst(lane, LANE_COLORS[lane], 9);
+                return;
+            }
+
+            const t = state.songTime;
+            // Find earliest unhit, unmissed note in this lane within miss window
+            let target = null;
+            for (let i = 0; i < state.notes.length; i++) {
+                const n = state.notes[i];
+                if (n.lane !== lane || n.headJudged || n.missed) continue;
+                const diff = n.time - t;
+                if (diff > WINDOWS.miss) break;
+                if (Math.abs(diff) <= WINDOWS.miss) {
+                    target = n;
+                    break;
+                }
+            }
+
+            if (!target) {
+                playHitTick(false);
+                return;
+            }
+
+            const delta = t - target.time; // negative = early, positive = late
+            const absDelta = Math.abs(delta);
+
+            let kind = "miss", pts = 0, acc = 0;
+            if (absDelta <= WINDOWS.perfect) { kind = "perfect"; pts = 300; acc = 1.0; }
+            else if (absDelta <= WINDOWS.great) { kind = "great"; pts = 200; acc = 0.75; }
+            else if (absDelta <= WINDOWS.good) { kind = "good"; pts = 100; acc = 0.4; }
+
+            target.headJudged = true;
+            if (kind === "miss") {
+                target.missed = true;
+                registerJudgement("miss", delta, 0, 0);
+            } else {
+                playHitTick(target.duration > 0);
+                registerJudgement(kind, delta, pts, acc);
+                spawnBurst(lane, LANE_COLORS[lane], kind === "perfect" ? 14 : 9);
+                if (target.duration > 0) {
+                    target.holding = true;
+                } else {
+                    target.hit = true;
+                }
+            }
+        }
+
+        function handleLaneRelease(lane) {
+            state.keyDown[lane] = false;
+            if (state.mode !== "playing") return;
+
+            if (state.isRecording) {
+                finalizeRecordedLane(lane, state.songTime);
+                return;
+            }
+
+            const t = state.songTime;
+            for (let i = 0; i < state.notes.length; i++) {
+                const n = state.notes[i];
+                if (n.lane === lane && n.holding && !n.holdCompleted) {
+                    const tailTime = n.time + n.duration;
+                    const remain = tailTime - t;
+                    if (remain <= WINDOWS.good) {
+                        // Cleanly completed hold!
+                        n.holding = false;
+                        n.holdCompleted = true;
+                        n.hit = true;
+                        playHitTick(true);
+                        registerJudgement("perfect", -remain, 150, 1.0);
+                        spawnBurst(lane, "#facc15", 10);
+                    } else {
+                        // Released too early
+                        n.holding = false;
+                        n.missed = true;
+                        registerJudgement("miss", null, 0, 0);
+                    }
+                }
+            }
+        }
+
+        // --- Geometry Helpers ---
+        function getBoardWidth() { return Math.min(viewW - 24, 440); }
+        function getBoardLeft() { return (viewW - getBoardWidth()) / 2; }
+        function getLaneWidth() { return getBoardWidth() / LANES; }
+        function getJudgeY() { return viewH - Math.max(92, viewH * 0.13); }
+        function getScrollPxPerSec() { return 300 * state.speedMul; }
+
+        // --- Input Listeners ---
+        function isTypingTarget(el) {
+            return el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT");
+        }
+
+        window.addEventListener("keydown", e => {
+            if (editor.open) {
+                if (isTypingTarget(e.target)) return;
+                if (e.code === "Space") {
+                    e.preventDefault();
+                    toggleEditorPlayback();
+                } else if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") {
+                    e.preventDefault();
+                    if (e.shiftKey) redoEditor();
+                    else undoEditor();
+                } else if ((e.ctrlKey || e.metaKey) && e.code === "KeyY") {
+                    e.preventDefault();
+                    redoEditor();
+                } else if ((e.ctrlKey || e.metaKey) && e.code === "KeyC") {
+                    e.preventDefault();
+                    copySelectedEditorNotes();
+                } else if ((e.ctrlKey || e.metaKey) && e.code === "KeyX") {
+                    e.preventDefault();
+                    cutSelectedEditorNotes();
+                } else if ((e.ctrlKey || e.metaKey) && e.code === "KeyV") {
+                    e.preventDefault();
+                    pasteEditorNotes();
+                } else if ((e.ctrlKey || e.metaKey) && e.code === "KeyA") {
+                    e.preventDefault();
+                    selectAllEditorNotes();
+                } else if (e.code === "KeyB") {
+                    e.preventDefault();
+                    setEditorTool(editor.tool === "select" ? "draw" : "select");
+                } else if (e.code === "Delete" || e.code === "Backspace") {
+                    e.preventDefault();
+                    deleteSelectedEditorNote();
+                } else if (e.code === "Escape") {
+                    if (editor.selectedUids.size > 0) {
+                        editor.selectedUids.clear();
+                        syncEditorSelectionAfterEdit();
+                        edStatus.textContent = "已取消選取";
+                    } else {
+                        closeEditor();
+                    }
+                } else if (e.code === "ArrowUp") {
+                    e.preventDefault();
+                    setEditorTime(editor.time + 0.25);
+                } else if (e.code === "ArrowDown") {
+                    e.preventDefault();
+                    setEditorTime(editor.time - 0.25);
+                }
+                return;
+            }
+            if (e.repeat) return;
+            const lane = KEYS.indexOf(e.code);
+            if (lane !== -1) {
+                e.preventDefault();
+                handleLanePress(lane);
+                return;
+            }
+            if (e.code === "Escape" || e.code === "KeyP") {
+                if (state.mode === "playing") pauseGame();
+                else if (state.mode === "paused") resumeGame();
+            } else if (e.code === "Backspace" && state.mode === "playing" && state.isRecording) {
+                e.preventDefault();
+                undoLastRecordedNote();
+            } else if (e.code === "Enter" && state.mode === "playing" && state.isRecording) {
+                e.preventDefault();
+                finishRecording();
+            } else if (e.code === "KeyR") {
+                if (state.mode === "playing" || state.mode === "paused" || state.mode === "result") {
+                    startGame(state.mode === "result" || !state.isRecording);
+                }
+            } else if (e.code === "Minus" || e.code === "NumpadSubtract") {
+                adjustSpeed(-0.2);
+            } else if (e.code === "Equal" || e.code === "NumpadAdd") {
+                adjustSpeed(0.2);
+            }
+        });
+
+        window.addEventListener("keyup", e => {
+            const lane = KEYS.indexOf(e.code);
+            if (lane !== -1) {
+                e.preventDefault();
+                handleLaneRelease(lane);
+            }
+        });
+
+        window.addEventListener("blur", () => {
+            for (let i = 0; i < LANES; i++) {
+                if (state.keyDown[i]) handleLaneRelease(i);
+            }
+            if (state.mode === "playing") pauseGame();
+        });
+
+        // Pointer / Touch on Canvas
+        function pointerToLane(clientX) {
+            const rect = canvas.getBoundingClientRect();
+            const x = clientX - rect.left;
+            const boardLeft = getBoardLeft();
+            const laneW = getLaneWidth();
+            const lane = Math.floor((x - boardLeft) / laneW);
+            return lane >= 0 && lane < LANES ? lane : -1;
+        }
+
+        canvas.addEventListener("pointerdown", e => {
+            if (state.mode !== "playing") return;
+            const lane = pointerToLane(e.clientX);
+            if (lane !== -1) {
+                state.activePointers.set(e.pointerId, lane);
+                handleLanePress(lane);
+            }
+        });
+
+        const releasePointer = e => {
+            const lane = state.activePointers.get(e.pointerId);
+            if (lane !== undefined) {
+                state.activePointers.delete(e.pointerId);
+                handleLaneRelease(lane);
+            }
+        };
+        canvas.addEventListener("pointerup", releasePointer);
+        canvas.addEventListener("pointercancel", releasePointer);
+
+        // --- Settings UI Wiring ---
+        function adjustSpeed(delta) {
+            state.speedMul = Math.min(4.0, Math.max(1.0, +(state.speedMul + delta).toFixed(1)));
+            speedRange.value = state.speedMul;
+            speedVal.textContent = state.speedMul.toFixed(1) + "x";
+            storage.set("speedMul", state.speedMul);
+        }
+
+        speedRange.value = state.speedMul;
+        speedVal.textContent = state.speedMul.toFixed(1) + "x";
+        speedRange.addEventListener("input", () => {
+            state.speedMul = parseFloat(speedRange.value);
+            speedVal.textContent = state.speedMul.toFixed(1) + "x";
+            storage.set("speedMul", state.speedMul);
+        });
+
+        offsetRange.value = state.offsetMs;
+        offsetVal.textContent = `${state.offsetMs > 0 ? "+" : ""}${state.offsetMs} ms`;
+        offsetRange.addEventListener("input", () => {
+            state.offsetMs = parseInt(offsetRange.value, 10);
+            offsetVal.textContent = `${state.offsetMs > 0 ? "+" : ""}${state.offsetMs} ms`;
+            storage.set("offsetMs", state.offsetMs);
+        });
+
+        volRange.value = state.volume;
+        volVal.textContent = `${state.volume}%`;
+        volRange.addEventListener("input", () => {
+            state.volume = parseInt(volRange.value, 10);
+            volVal.textContent = `${state.volume}%`;
+            if (state.gainNode) state.gainNode.gain.value = state.volume / 100;
+            state.fallbackAudioEl.volume = state.volume / 100;
+            storage.set("volume", state.volume);
+        });
+
+        hitVolRange.value = state.hitVolume;
+        hitVolVal.textContent = `${state.hitVolume}%`;
+        hitVolRange.addEventListener("input", () => {
+            state.hitVolume = parseInt(hitVolRange.value, 10);
+            hitVolVal.textContent = `${state.hitVolume}%`;
+            storage.set("hitVolume", state.hitVolume);
+        });
+        hitVolRange.addEventListener("change", () => {
+            if (state.hitVolume > 0) playHitTick(false, true);
+        });
+
+        function renderHitSoundBtn() {
+            hitSoundToggle.textContent = state.hitSound ? "開啟" : "關閉";
+            hitSoundToggle.classList.toggle("on", state.hitSound);
+        }
+        renderHitSoundBtn();
+        hitSoundToggle.addEventListener("click", () => {
+            state.hitSound = !state.hitSound;
+            storage.set("hitSound", state.hitSound);
+            renderHitSoundBtn();
+            if (state.hitSound) playHitTick(false, true);
+        });
+
+        document.querySelectorAll(".diff-btn").forEach(btn => {
+            btn.classList.toggle("active", btn.dataset.diff === state.diff);
+            btn.addEventListener("click", () => {
+                state.diff = btn.dataset.diff;
+                storage.set("diff", state.diff);
+                document.querySelectorAll(".diff-btn").forEach(b => b.classList.toggle("active", b === btn));
+                updateDifficultyLabels();
+            });
+        });
+
+        function renderDebugModeUI() {
+            debugModeBtn.textContent = state.debugMode ? "Debug 錄製：開啟" : "Debug 錄製：關閉";
+            debugModeBtn.classList.toggle("debug-on", state.debugMode);
+            startBtn.classList.toggle("rec-mode", state.debugMode);
+            if (state.analysisReady) {
+                startBtn.textContent = state.debugMode ? "● 開始錄製譜面" : "開始演奏";
+            }
+        }
+        renderDebugModeUI();
+
+        debugModeBtn.addEventListener("click", () => {
+            state.debugMode = !state.debugMode;
+            renderDebugModeUI();
+        });
+
+        function downloadJsonFile(filename, data) {
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        // Chart Manager Modal Events
+        document.getElementById("open-chart-mgr-btn").addEventListener("click", () => {
+            updateDifficultyLabels();
+            chartMgrStatus.textContent = "可為每個難度獨立加載 .json 譜面檔，或匯入整個三難度合集。";
+            chartModal.classList.remove("hidden");
+        });
+        document.getElementById("close-chart-mgr-btn").addEventListener("click", () => {
+            chartModal.classList.add("hidden");
+        });
+
+        document.querySelectorAll("[data-edit-diff]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                chartModal.classList.add("hidden");
+                openEditor(btn.dataset.editDiff);
+            });
+        });
+
+        document.querySelectorAll("[data-load-diff]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                state.pendingLoadDiff = btn.dataset.loadDiff;
+                chartFileInput.value = "";
+                chartFileInput.click();
+            });
+        });
+
+        chartFileInput.addEventListener("change", async () => {
+            const file = chartFileInput.files && chartFileInput.files[0];
+            if (!file) return;
+            try {
+                const text = await file.text();
+                const res = parseAndImportChart(text, state.pendingLoadDiff);
+                chartMgrStatus.textContent = res.mode === "bundle"
+                    ? `已成功匯入三難度合集：${res.summary}`
+                    : `已為「${DIFF_CONFIG[res.diff].label}」加載 ${res.count} 顆音符！`;
+            } catch (err) {
+                chartMgrStatus.textContent = `匯入失敗：${err.message}`;
+            }
+        });
+
+        document.querySelectorAll("[data-export-diff]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const d = btn.dataset.exportDiff;
+                const data = exportChartJson(d);
+                downloadJsonFile(`taiwan-4k-${d}.json`, data);
+                chartMgrStatus.textContent = `已匯出「${DIFF_CONFIG[d].label}」譜面（${data.length} 音符）`;
+            });
+        });
+
+        document.querySelectorAll("[data-reset-diff]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const d = btn.dataset.resetDiff;
+                resetCustomChart(d);
+                chartMgrStatus.textContent = `已將「${DIFF_CONFIG[d].label}」還原為預設譜面`;
+            });
+        });
+
+        document.getElementById("import-json-text-btn").addEventListener("click", () => {
+            const txt = chartJsonInput.value.trim();
+            if (!txt) {
+                chartMgrStatus.textContent = "請先貼上譜面 JSON 内容";
+                return;
+            }
+            try {
+                const res = parseAndImportChart(txt, state.diff);
+                chartMgrStatus.textContent = res.mode === "bundle"
+                    ? `已成功匯入合集：${res.summary}`
+                    : `已將 ${res.count} 顆音符載入「${DIFF_CONFIG[res.diff].label}」！`;
+            } catch (err) {
+                chartMgrStatus.textContent = `JSON 解析失敗：${err.message}`;
+            }
+        });
+
+        document.getElementById("export-all-json-btn").addEventListener("click", async () => {
+            const bundle = {};
+            for (const d of DIFF_KEYS) {
+                bundle[d] = exportChartJson(d);
+            }
+            const text = JSON.stringify(bundle, null, 2);
+            chartJsonInput.value = text;
+            try {
+                await navigator.clipboard.writeText(text);
+                chartMgrStatus.textContent = "已複製全部四個難度的譜面 JSON 到剪貼簿！";
+            } catch {
+                chartMgrStatus.textContent = "已輸出全部譜面 JSON 至下方文字框，請手動複製。";
+            }
+        });
+
+        // Debug Recording Finish Modal Events
+        document.querySelectorAll("[data-rec-target]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                state.recSaveTarget = btn.dataset.recTarget;
+                renderRecTargetButtons();
+            });
+        });
+
+        document.getElementById("rec-apply-play-btn").addEventListener("click", () => {
+            try {
+                applyCustomChart(state.recSaveTarget, state.recNotes);
+                state.diff = state.recSaveTarget;
+                storage.set("diff", state.diff);
+                document.querySelectorAll(".diff-btn").forEach(b => b.classList.toggle("active", b.dataset.diff === state.diff));
+                startGame(true);
+            } catch (err) {
+                document.getElementById("rec-finish-status").textContent = err.message;
+            }
+        });
+
+        document.getElementById("rec-apply-menu-btn").addEventListener("click", () => {
+            try {
+                applyCustomChart(state.recSaveTarget, state.recNotes);
+                state.diff = state.recSaveTarget;
+                storage.set("diff", state.diff);
+                document.querySelectorAll(".diff-btn").forEach(b => b.classList.toggle("active", b.dataset.diff === state.diff));
+                backToMenu();
+            } catch (err) {
+                document.getElementById("rec-finish-status").textContent = err.message;
+            }
+        });
+
+        document.getElementById("rec-copy-btn").addEventListener("click", async () => {
+            const text = JSON.stringify(state.recNotes, null, 2);
+            try {
+                await navigator.clipboard.writeText(text);
+                document.getElementById("rec-finish-status").textContent = "已複製錄製譜面 JSON 到剪貼簿！";
+            } catch {
+                document.getElementById("rec-finish-status").textContent = "無法存取剪貼簿，請改用「下載 .json」。";
+            }
+        });
+
+        document.getElementById("rec-download-btn").addEventListener("click", () => {
+            downloadJsonFile(`recorded-${state.recSaveTarget}.json`, state.recNotes);
+            document.getElementById("rec-finish-status").textContent = `已下載 recorded-${state.recSaveTarget}.json`;
+        });
+
+        document.getElementById("rec-retry-btn").addEventListener("click", () => startGame(false));
+        document.getElementById("rec-edit-btn").addEventListener("click", () => {
+            openEditor(state.recSaveTarget, state.recNotes);
+        });
+        document.getElementById("rec-discard-btn").addEventListener("click", backToMenu);
+
+        // --- Simple 4K Chart Editor ---
+        const editor = {
+            open: false,
+            diff: "normal",
+            tool: "draw", // "draw" | "select"
+            notes: [],
+            nextUid: 1,
+            selectedUids: new Set(),
+            clipboard: [], // [{ dt, lane, duration }]
+            undoStack: [],
+            redoStack: [],
+            time: 0,
+            prevPlayTime: 0,
+            playing: false,
+            bpm: 112,
+            snapMode: "beat4",
+            beatOffset: 0,
+            zoom: 240,
+            hitSound: true,
+            drag: null, // { type: 'create'|'head'|'tail'|'body'|'batch'|'marquee', ... }
+            marquee: null, // { x1, y1, x2, y2 }
+            viewW: 480,
+            viewH: 540
+        };
+
+        function setEditorTool(tool) {
+            editor.tool = tool;
+            const isSel = tool === "select";
+            edToolDrawBtn.style.borderColor = isSel ? "" : "#38bdf8";
+            edToolDrawBtn.style.color = isSel ? "" : "#7dd3fc";
+            edToolSelectBtn.classList.toggle("debug-on", isSel);
+            edToolSelectBtn.style.borderColor = isSel ? "#facc15" : "";
+            edToolSelectBtn.style.color = isSel ? "#facc15" : "";
+            edCanvas.style.cursor = isSel ? "default" : "crosshair";
+        }
+
+        function cloneEditorNotes(arr) {
+            return arr.map(n => ({ uid: n.uid, time: n.time, lane: n.lane, duration: n.duration }));
+        }
+
+        function pushEditorUndo() {
+            editor.undoStack.push(cloneEditorNotes(editor.notes));
+            if (editor.undoStack.length > 60) editor.undoStack.shift();
+            editor.redoStack = [];
+        }
+
+        function undoEditor() {
+            if (editor.undoStack.length === 0) return;
+            editor.redoStack.push(cloneEditorNotes(editor.notes));
+            editor.notes = editor.undoStack.pop();
+            syncEditorSelectionAfterEdit();
+            edStatus.textContent = "已復原上一步";
+        }
+
+        function redoEditor() {
+            if (editor.redoStack.length === 0) return;
+            editor.undoStack.push(cloneEditorNotes(editor.notes));
+            editor.notes = editor.redoStack.pop();
+            syncEditorSelectionAfterEdit();
+            edStatus.textContent = "已重做";
+        }
+
+        function getEditorSnapSec() {
+            if (editor.snapMode === "0") return 0;
+            if (editor.snapMode === "beat1") return 60 / Math.max(40, editor.bpm);
+            if (editor.snapMode === "beat2") return 30 / Math.max(40, editor.bpm);
+            if (editor.snapMode === "beat4") return 15 / Math.max(40, editor.bpm);
+            return parseFloat(editor.snapMode) || 0;
+        }
+
+        function snapEditorTime(t) {
+            const clamped = Math.min(SONG_FINISH_TIME, Math.max(0, t));
+            const snap = getEditorSnapSec();
+            if (!snap || snap <= 0) return +clamped.toFixed(3);
+            const idx = Math.round((clamped - editor.beatOffset) / snap);
+            const snapped = editor.beatOffset + idx * snap;
+            return +Math.min(SONG_FINISH_TIME, Math.max(0, snapped)).toFixed(3);
+        }
+
+        function sortEditorNotes() {
+            editor.notes.sort((a, b) => a.time - b.time || a.lane - b.lane);
+        }
+
+        function getPrimarySelectedNote() {
+            if (editor.selectedUids.size !== 1) return null;
+            const uid = editor.selectedUids.values().next().value;
+            return editor.notes.find(n => n.uid === uid) || null;
+        }
+
+        function loadChartIntoEditor(diffKey, overrideNotes = null) {
+            editor.diff = diffKey;
+            edDiffSelect.value = diffKey;
+            const source = overrideNotes || state.charts[diffKey] || [];
+            editor.notes = source.map(n => ({
+                uid: editor.nextUid++,
+                time: +Number(n.time || 0).toFixed(3),
+                lane: Number(n.lane || 0),
+                duration: +Number(n.duration || 0).toFixed(3)
+            }));
+            sortEditorNotes();
+            editor.selectedUids.clear();
+            editor.undoStack = [];
+            editor.redoStack = [];
+            syncEditorSelectionAfterEdit();
+        }
+
+        function syncEditorSelectionAfterEdit() {
+            const holds = editor.notes.filter(n => n.duration > 0).length;
+            edCountBadge.textContent = `${editor.notes.length} 音符 (Tap ${editor.notes.length - holds} / Hold ${holds})`;
+
+            const existingUids = new Set(editor.notes.map(n => n.uid));
+            for (const uid of [...editor.selectedUids]) {
+                if (!existingUids.has(uid)) editor.selectedUids.delete(uid);
+            }
+
+            if (editor.selectedUids.size === 0) {
+                edInspectorEmpty.classList.remove("hidden");
+                edInspectorForm.classList.add("hidden");
+                edMultiForm.classList.add("hidden");
+            } else if (editor.selectedUids.size === 1) {
+                const sel = getPrimarySelectedNote();
+                edInspectorEmpty.classList.add("hidden");
+                edInspectorForm.classList.remove("hidden");
+                edMultiForm.classList.add("hidden");
+                edNoteTime.value = sel.time.toFixed(3);
+                edNoteLane.value = String(sel.lane);
+                edNoteDur.value = sel.duration.toFixed(3);
+            } else {
+                edInspectorEmpty.classList.add("hidden");
+                edInspectorForm.classList.add("hidden");
+                edMultiForm.classList.remove("hidden");
+                edMultiCount.textContent = `已選取 ${editor.selectedUids.size} 顆音符`;
+            }
+        }
+
+        function resizeEditorCanvas() {
+            if (!editor.open) return;
+            const rect = edCanvas.getBoundingClientRect();
+            if (rect.width < 10 || rect.height < 10) return;
+            const edDpr = Math.min(window.devicePixelRatio || 1, 2);
+            editor.viewW = rect.width;
+            editor.viewH = rect.height;
+            edCanvas.width = Math.round(rect.width * edDpr);
+            edCanvas.height = Math.round(rect.height * edDpr);
+            edCtx.setTransform(edDpr, 0, 0, edDpr, 0, 0);
+        }
+        window.addEventListener("resize", resizeEditorCanvas);
+
+        function openEditor(diffKey = state.diff, overrideNotes = null) {
+            stopAudio();
+            editor.open = true;
+            editor.playing = false;
+            editor.time = 0;
+            edPlayBtn.textContent = "▶ 試聽 (Space)";
+            edScrub.value = 0;
+            edTimeLabel.textContent = `0.00s / ${SONG_FINISH_TIME.toFixed(1)}s`;
+            edStatus.textContent = overrideNotes ? "已載入剛錄製的譜面，調整後請記得按「儲存套用」。" : "";
+
+            document.body.classList.add("editor-open");
+            menuOverlay.classList.add("hidden");
+            recFinishOverlay.classList.add("hidden");
+            pauseOverlay.classList.add("hidden");
+            resultOverlay.classList.add("hidden");
+            hudControls.classList.add("hidden");
+            editorOverlay.classList.remove("hidden");
+
+            loadChartIntoEditor(diffKey, overrideNotes);
+            requestAnimationFrame(() => resizeEditorCanvas());
+        }
+
+        function closeEditor() {
+            stopEditorPlayback();
+            editor.open = false;
+            document.body.classList.remove("editor-open");
+            editorOverlay.classList.add("hidden");
+            backToMenu();
+        }
+
+        function setEditorTime(t) {
+            editor.time = Math.min(SONG_FINISH_TIME, Math.max(0, t));
+            edScrub.value = editor.time.toFixed(2);
+            edTimeLabel.textContent = `${editor.time.toFixed(2)}s / ${SONG_FINISH_TIME.toFixed(1)}s`;
+            if (editor.playing) {
+                startAudioAt(editor.time);
+                editor.prevPlayTime = editor.time;
+            }
+        }
+
+        function stopEditorPlayback() {
+            if (editor.playing) {
+                stopAudio();
+                editor.playing = false;
+                edPlayBtn.textContent = "▶ 試聽 (Space)";
+            }
+        }
+
+        async function toggleEditorPlayback() {
+            if (!state.analysisReady) return;
+            if (editor.playing) {
+                stopEditorPlayback();
+            } else {
+                if (state.audioCtx && state.audioCtx.state === "suspended") {
+                    await state.audioCtx.resume();
+                }
+                if (editor.time >= SONG_FINISH_TIME - 0.1) editor.time = 0;
+                editor.playing = true;
+                editor.prevPlayTime = editor.time;
+                edPlayBtn.textContent = "⏸ 暫停 (Space)";
+                startAudioAt(editor.time);
+            }
+        }
+
+        function getEditorGeom() {
+            const rulerW = 54;
+            const rightPad = 12;
+            const boardL = rulerW;
+            const boardW = Math.max(120, editor.viewW - rulerW - rightPad);
+            const laneW = boardW / LANES;
+            const playheadY = editor.viewH - 54;
+            return { rulerW, boardL, boardW, laneW, playheadY };
+        }
+
+        function editorTimeToY(t, playheadY) {
+            return playheadY - (t - editor.time) * editor.zoom;
+        }
+
+        function editorYToTime(y, playheadY) {
+            return editor.time + (playheadY - y) / editor.zoom;
+        }
+
+        function hitTestEditorNote(mx, my) {
+            const { boardL, boardW, laneW, playheadY } = getEditorGeom();
+            if (mx < boardL || mx > boardL + boardW) return null;
+            const lane = Math.floor((mx - boardL) / laneW);
+            if (lane < 0 || lane >= LANES) return null;
+
+            for (let i = editor.notes.length - 1; i >= 0; i--) {
+                const n = editor.notes[i];
+                if (n.lane !== lane) continue;
+                const hy = editorTimeToY(n.time, playheadY);
+                const ty = n.duration > 0 ? editorTimeToY(n.time + n.duration, playheadY) : hy;
+                if (n.duration > 0 && Math.abs(my - ty) <= 9) return { note: n, part: "tail" };
+                if (Math.abs(my - hy) <= 10) return { note: n, part: "head" };
+                if (n.duration > 0 && my >= ty && my <= hy) return { note: n, part: "body" };
+            }
+            return null;
+        }
+
+        function deleteSelectedEditorNote() {
+            if (editor.selectedUids.size === 0) return;
+            const count = editor.selectedUids.size;
+            pushEditorUndo();
+            editor.notes = editor.notes.filter(n => !editor.selectedUids.has(n.uid));
+            editor.selectedUids.clear();
+            syncEditorSelectionAfterEdit();
+            edStatus.textContent = `已刪除 ${count} 顆音符`;
+        }
+
+        function selectAllEditorNotes() {
+            editor.selectedUids = new Set(editor.notes.map(n => n.uid));
+            syncEditorSelectionAfterEdit();
+            edStatus.textContent = `已全選 ${editor.selectedUids.size} 顆音符`;
+        }
+
+        function selectNotesInMarquee(x1, y1, x2, y2, additive = false) {
+            const { boardL, laneW, playheadY } = getEditorGeom();
+            const minX = Math.min(x1, x2);
+            const maxX = Math.max(x1, x2);
+            const minY = Math.min(y1, y2);
+            const maxY = Math.max(y1, y2);
+            if (!additive) editor.selectedUids.clear();
+
+            for (const n of editor.notes) {
+                const lx1 = boardL + n.lane * laneW + 4;
+                const lx2 = boardL + (n.lane + 1) * laneW - 4;
+                if (lx2 < minX || lx1 > maxX) continue;
+                const hy = editorTimeToY(n.time, playheadY);
+                const ty = n.duration > 0 ? editorTimeToY(n.time + n.duration, playheadY) : hy;
+                const noteTop = ty - 7;
+                const noteBottom = hy + 7;
+                if (noteBottom >= minY && noteTop <= maxY) {
+                    editor.selectedUids.add(n.uid);
+                }
+            }
+            syncEditorSelectionAfterEdit();
+        }
+
+        function copySelectedEditorNotes() {
+            const selected = editor.notes
+                .filter(n => editor.selectedUids.has(n.uid))
+                .sort((a, b) => a.time - b.time || a.lane - b.lane);
+            if (selected.length === 0) {
+                edStatus.textContent = "請先選取至少一顆音符再複製";
+                return 0;
+            }
+            const baseTime = selected[0].time;
+            editor.clipboard = selected.map(n => ({
+                dt: +(n.time - baseTime).toFixed(3),
+                lane: n.lane,
+                duration: n.duration
+            }));
+            edStatus.textContent = `已複製 ${editor.clipboard.length} 顆音符（移到目標時間按貼上 / Ctrl+V）`;
+            return editor.clipboard.length;
+        }
+
+        function cutSelectedEditorNotes() {
+            const count = copySelectedEditorNotes();
+            if (count > 0) {
+                deleteSelectedEditorNote();
+                edStatus.textContent = `已剪下 ${count} 顆音符`;
+            }
+        }
+
+        function pasteEditorNotes(targetTime = snapEditorTime(editor.time)) {
+            if (!editor.clipboard || editor.clipboard.length === 0) {
+                edStatus.textContent = "剪貼簿是空的，請先選取音符並按複製 (Ctrl+C)";
+                return 0;
+            }
+            pushEditorUndo();
+            const newUids = new Set();
+            for (const item of editor.clipboard) {
+                const t = +(targetTime + item.dt).toFixed(3);
+                if (t < 0 || t > SONG_FINISH_TIME) continue;
+                const created = {
+                    uid: editor.nextUid++,
+                    time: t,
+                    lane: item.lane,
+                    duration: item.duration
+                };
+                editor.notes.push(created);
+                newUids.add(created.uid);
+            }
+            sortEditorNotes();
+            editor.selectedUids = newUids;
+            syncEditorSelectionAfterEdit();
+            edStatus.textContent = `已於 ${targetTime.toFixed(2)}s 貼上 ${newUids.size} 顆音符`;
+            return newUids.size;
+        }
+
+        function mirrorSelectedEditorNotes() {
+            if (editor.selectedUids.size === 0) return;
+            pushEditorUndo();
+            for (const n of editor.notes) {
+                if (editor.selectedUids.has(n.uid)) {
+                    n.lane = LANES - 1 - n.lane;
+                }
+            }
+            sortEditorNotes();
+            syncEditorSelectionAfterEdit();
+            edStatus.textContent = `已鏡像翻轉 ${editor.selectedUids.size} 顆音符`;
+        }
+
+        function shiftSelectedEditorNotes(deltaSec) {
+            const selected = editor.notes.filter(n => editor.selectedUids.has(n.uid));
+            if (selected.length === 0) return;
+            const minT = Math.min(...selected.map(n => n.time));
+            const maxT = Math.max(...selected.map(n => n.time));
+            const clampedDelta = Math.max(-minT, Math.min(SONG_FINISH_TIME - maxT, deltaSec));
+            if (Math.abs(clampedDelta) < 1e-6) return;
+            pushEditorUndo();
+            for (const n of selected) {
+                n.time = +(n.time + clampedDelta).toFixed(3);
+            }
+            sortEditorNotes();
+            syncEditorSelectionAfterEdit();
+        }
+
+        function saveEditorToChart() {
+            sortEditorNotes();
+            const count = applyCustomChart(editor.diff, editor.notes, true);
+            edStatus.textContent = `已儲存至「${DIFF_CONFIG[editor.diff].label}」(${count} 音符)`;
+            return count;
+        }
+
+        // Editor Canvas Pointer Interactions
+        edCanvas.addEventListener("contextmenu", e => e.preventDefault());
+
+        edCanvas.addEventListener("pointerdown", e => {
+            if (!editor.open) return;
+            const rect = edCanvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left;
+            const my = e.clientY - rect.top;
+            const { boardL, boardW, laneW, playheadY } = getEditorGeom();
+            const hit = hitTestEditorNote(mx, my);
+
+            if (e.button === 2) {
+                if (hit) {
+                    pushEditorUndo();
+                    editor.notes = editor.notes.filter(n => n.uid !== hit.note.uid);
+                    editor.selectedUids.delete(hit.note.uid);
+                    syncEditorSelectionAfterEdit();
+                    edStatus.textContent = "已右鍵刪除音符";
+                }
+                return;
+            }
+
+            if (e.button !== 0) return;
+
+            if (hit) {
+                if (e.shiftKey || e.ctrlKey || e.metaKey) {
+                    if (editor.selectedUids.has(hit.note.uid)) editor.selectedUids.delete(hit.note.uid);
+                    else editor.selectedUids.add(hit.note.uid);
+                    syncEditorSelectionAfterEdit();
+                    return;
+                }
+
+                if (!editor.selectedUids.has(hit.note.uid)) {
+                    editor.selectedUids = new Set([hit.note.uid]);
+                    syncEditorSelectionAfterEdit();
+                }
+
+                pushEditorUndo();
+                if (editor.selectedUids.size > 1) {
+                    const items = editor.notes
+                        .filter(n => editor.selectedUids.has(n.uid))
+                        .map(n => ({ uid: n.uid, origTime: n.time, origLane: n.lane }));
+                    editor.drag = {
+                        type: "batch",
+                        anchorUid: hit.note.uid,
+                        anchorOrigTime: hit.note.time,
+                        startX: mx,
+                        startY: my,
+                        items
+                    };
+                } else {
+                    editor.drag = {
+                        type: hit.part,
+                        uid: hit.note.uid,
+                        origTime: hit.note.time,
+                        origLane: hit.note.lane,
+                        origDur: hit.note.duration,
+                        startY: my
+                    };
+                }
+                edCanvas.setPointerCapture(e.pointerId);
+                return;
+            }
+
+            if (mx >= boardL && mx <= boardL + boardW) {
+                // Marquee box select when Select Tool active OR holding Shift
+                if (editor.tool === "select" || e.shiftKey) {
+                    editor.marquee = { x1: mx, y1: my, x2: mx, y2: my };
+                    editor.drag = {
+                        type: "marquee",
+                        startX: mx,
+                        startY: my,
+                        additive: e.shiftKey && editor.tool === "select"
+                    };
+                    if (!editor.drag.additive) {
+                        editor.selectedUids.clear();
+                        syncEditorSelectionAfterEdit();
+                    }
+                    edCanvas.setPointerCapture(e.pointerId);
+                    return;
+                }
+
+                const lane = Math.min(LANES - 1, Math.max(0, Math.floor((mx - boardL) / laneW)));
+                const startT = snapEditorTime(editorYToTime(my, playheadY));
+                pushEditorUndo();
+                const newNote = {
+                    uid: editor.nextUid++,
+                    time: startT,
+                    lane,
+                    duration: 0
+                };
+                editor.notes.push(newNote);
+                sortEditorNotes();
+                editor.selectedUids = new Set([newNote.uid]);
+                syncEditorSelectionAfterEdit();
+                editor.drag = {
+                    type: "create",
+                    uid: newNote.uid,
+                    anchorTime: startT,
+                    startY: my
+                };
+                edCanvas.setPointerCapture(e.pointerId);
+            }
+        });
+
+        edCanvas.addEventListener("pointermove", e => {
+            if (!editor.drag) return;
+            const rect = edCanvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left;
+            const my = e.clientY - rect.top;
+            const { boardL, laneW, playheadY } = getEditorGeom();
+
+            if (editor.drag.type === "marquee") {
+                editor.marquee = {
+                    x1: editor.drag.startX,
+                    y1: editor.drag.startY,
+                    x2: mx,
+                    y2: my
+                };
+                selectNotesInMarquee(
+                    editor.marquee.x1, editor.marquee.y1,
+                    editor.marquee.x2, editor.marquee.y2,
+                    editor.drag.additive
+                );
+                return;
+            }
+
+            if (editor.drag.type === "batch") {
+                const rawDeltaT = editorYToTime(my, playheadY) - editorYToTime(editor.drag.startY, playheadY);
+                const snappedAnchor = snapEditorTime(editor.drag.anchorOrigTime + rawDeltaT);
+                let deltaT = snappedAnchor - editor.drag.anchorOrigTime;
+
+                const minOrigT = Math.min(...editor.drag.items.map(it => it.origTime));
+                const maxOrigT = Math.max(...editor.drag.items.map(it => it.origTime));
+                deltaT = Math.max(-minOrigT, Math.min(SONG_FINISH_TIME - maxOrigT, deltaT));
+
+                const startLane = Math.floor((editor.drag.startX - boardL) / laneW);
+                const curLane = Math.floor((mx - boardL) / laneW);
+                let deltaLane = curLane - startLane;
+                const minOrigL = Math.min(...editor.drag.items.map(it => it.origLane));
+                const maxOrigL = Math.max(...editor.drag.items.map(it => it.origLane));
+                deltaLane = Math.max(-minOrigL, Math.min((LANES - 1) - maxOrigL, deltaLane));
+
+                for (const it of editor.drag.items) {
+                    const n = editor.notes.find(x => x.uid === it.uid);
+                    if (n) {
+                        n.time = +(it.origTime + deltaT).toFixed(3);
+                        n.lane = it.origLane + deltaLane;
+                    }
+                }
+                syncEditorSelectionAfterEdit();
+                return;
+            }
+
+            const note = editor.notes.find(n => n.uid === editor.drag.uid);
+            if (!note) return;
+
+            const curT = snapEditorTime(editorYToTime(my, playheadY));
+            if (editor.drag.type === "create") {
+                const diffT = curT - editor.drag.anchorTime;
+                note.duration = diffT >= 0.15 ? +diffT.toFixed(3) : 0;
+            } else if (editor.drag.type === "tail") {
+                const newDur = Math.max(0, curT - note.time);
+                note.duration = newDur >= 0.15 ? +newDur.toFixed(3) : 0;
+            } else if (editor.drag.type === "head" || editor.drag.type === "body") {
+                const deltaT = editorYToTime(my, playheadY) - editorYToTime(editor.drag.startY, playheadY);
+                note.time = snapEditorTime(editor.drag.origTime + deltaT);
+                const newLane = Math.min(LANES - 1, Math.max(0, Math.floor((mx - boardL) / laneW)));
+                note.lane = newLane;
+            }
+            syncEditorSelectionAfterEdit();
+        });
+
+        const endEditorDrag = () => {
+            if (!editor.drag) return;
+            if (editor.drag.type === "marquee") {
+                editor.marquee = null;
+                if (editor.selectedUids.size > 0) {
+                    edStatus.textContent = `已框選 ${editor.selectedUids.size} 顆音符`;
+                }
+            } else {
+                sortEditorNotes();
+            }
+            syncEditorSelectionAfterEdit();
+            editor.drag = null;
+        };
+        edCanvas.addEventListener("pointerup", endEditorDrag);
+        edCanvas.addEventListener("pointercancel", endEditorDrag);
+
+        edCanvas.addEventListener("wheel", e => {
+            if (!editor.open) return;
+            e.preventDefault();
+            const step = (e.deltaY < 0 ? 1 : -1) * Math.max(0.15, 80 / editor.zoom);
+            setEditorTime(editor.time + step);
+        }, { passive: false });
+
+        // Editor Controls Wiring
+        document.getElementById("open-editor-btn").addEventListener("click", () => openEditor(state.diff));
+        edToolDrawBtn.addEventListener("click", () => setEditorTool("draw"));
+        edToolSelectBtn.addEventListener("click", () => setEditorTool("select"));
+        document.getElementById("ed-copy-btn").addEventListener("click", copySelectedEditorNotes);
+        document.getElementById("ed-paste-btn").addEventListener("click", () => pasteEditorNotes());
+        edDiffSelect.addEventListener("change", () => {
+            stopEditorPlayback();
+            loadChartIntoEditor(edDiffSelect.value);
+            edStatus.textContent = `已切換至「${DIFF_CONFIG[editor.diff].label}」`;
+        });
+        document.getElementById("ed-undo-btn").addEventListener("click", undoEditor);
+        document.getElementById("ed-redo-btn").addEventListener("click", redoEditor);
+        document.getElementById("ed-save-btn").addEventListener("click", saveEditorToChart);
+        document.getElementById("ed-playtest-btn").addEventListener("click", () => {
+            saveEditorToChart();
+            stopEditorPlayback();
+            state.diff = editor.diff;
+            storage.set("diff", state.diff);
+            document.querySelectorAll(".diff-btn").forEach(b => b.classList.toggle("active", b.dataset.diff === state.diff));
+            editor.open = false;
+            document.body.classList.remove("editor-open");
+            editorOverlay.classList.add("hidden");
+            startGame(true);
+        });
+        document.getElementById("ed-export-btn").addEventListener("click", () => {
+            sortEditorNotes();
+            const data = editor.notes.map(n => {
+                const o = { time: +n.time.toFixed(3), lane: n.lane };
+                if (n.duration > 0) o.duration = +n.duration.toFixed(3);
+                return o;
+            });
+            downloadJsonFile(`taiwan-4k-${editor.diff}.json`, data);
+            edStatus.textContent = `已匯出 taiwan-4k-${editor.diff}.json`;
+        });
+        document.getElementById("ed-close-btn").addEventListener("click", closeEditor);
+
+        edPlayBtn.addEventListener("click", toggleEditorPlayback);
+        edScrub.addEventListener("input", () => setEditorTime(parseFloat(edScrub.value)));
+        edBpmInput.addEventListener("input", () => {
+            editor.bpm = Math.min(260, Math.max(40, parseFloat(edBpmInput.value) || 112));
+        });
+        edSnapSelect.addEventListener("change", () => { editor.snapMode = edSnapSelect.value; });
+        edOffsetInput.addEventListener("input", () => {
+            editor.beatOffset = Math.max(0, parseFloat(edOffsetInput.value) || 0);
+        });
+        edZoomRange.addEventListener("input", () => {
+            editor.zoom = parseInt(edZoomRange.value, 10) || 240;
+        });
+        edHitSoundBtn.addEventListener("click", () => {
+            editor.hitSound = !editor.hitSound;
+            edHitSoundBtn.textContent = editor.hitSound ? "開啟" : "關閉";
+            edHitSoundBtn.classList.toggle("on", editor.hitSound);
+        });
+
+        // Inspector field edits
+        const applyInspectorEdit = () => {
+            const sel = getPrimarySelectedNote();
+            if (!sel) return;
+            pushEditorUndo();
+            sel.time = +Math.min(SONG_FINISH_TIME, Math.max(0, parseFloat(edNoteTime.value) || 0)).toFixed(3);
+            sel.lane = Math.min(LANES - 1, Math.max(0, parseInt(edNoteLane.value, 10) || 0));
+            const dur = Math.max(0, parseFloat(edNoteDur.value) || 0);
+            sel.duration = dur >= 0.08 ? +dur.toFixed(3) : 0;
+            sortEditorNotes();
+            syncEditorSelectionAfterEdit();
+        };
+        edNoteTime.addEventListener("change", applyInspectorEdit);
+        edNoteLane.addEventListener("change", applyInspectorEdit);
+        edNoteDur.addEventListener("change", applyInspectorEdit);
+
+        document.getElementById("ed-note-dup").addEventListener("click", () => {
+            const sel = getPrimarySelectedNote();
+            if (!sel) return;
+            const step = getEditorSnapSec() || 0.25;
+            pushEditorUndo();
+            const copy = {
+                uid: editor.nextUid++,
+                time: +Math.min(SONG_FINISH_TIME, sel.time + step).toFixed(3),
+                lane: sel.lane,
+                duration: sel.duration
+            };
+            editor.notes.push(copy);
+            sortEditorNotes();
+            editor.selectedUids = new Set([copy.uid]);
+            syncEditorSelectionAfterEdit();
+        });
+        document.getElementById("ed-note-del").addEventListener("click", deleteSelectedEditorNote);
+        document.getElementById("ed-multi-copy").addEventListener("click", copySelectedEditorNotes);
+        document.getElementById("ed-multi-paste").addEventListener("click", () => pasteEditorNotes());
+        document.getElementById("ed-multi-mirror").addEventListener("click", mirrorSelectedEditorNotes);
+        document.getElementById("ed-multi-shift-back").addEventListener("click", () => shiftSelectedEditorNotes(-(60 / Math.max(40, editor.bpm))));
+        document.getElementById("ed-multi-shift-fwd").addEventListener("click", () => shiftSelectedEditorNotes(60 / Math.max(40, editor.bpm)));
+        document.getElementById("ed-multi-clear-sel").addEventListener("click", () => {
+            editor.selectedUids.clear();
+            syncEditorSelectionAfterEdit();
+        });
+        document.getElementById("ed-multi-del").addEventListener("click", deleteSelectedEditorNote);
+        document.getElementById("ed-clear-btn").addEventListener("click", () => {
+            if (editor.notes.length === 0) return;
+            pushEditorUndo();
+            editor.notes = [];
+            editor.selectedUids.clear();
+            syncEditorSelectionAfterEdit();
+            edStatus.textContent = "已清空目前編輯區（可按「復原」還原）";
+        });
+
+        function updateEditor(dt) {
+            if (!editor.open || !editor.playing) return;
+            const prevT = editor.prevPlayTime;
+            const curT = Math.max(0, getCurrentSongTime());
+            editor.time = curT;
+            edScrub.value = Math.min(SONG_FINISH_TIME, curT).toFixed(2);
+            edTimeLabel.textContent = `${curT.toFixed(2)}s / ${SONG_FINISH_TIME.toFixed(1)}s`;
+
+            if (editor.hitSound) {
+                for (let i = 0; i < editor.notes.length; i++) {
+                    const nt = editor.notes[i].time;
+                    if (nt > prevT && nt <= curT) {
+                        playHitTick(editor.notes[i].duration > 0, true);
+                    }
+                }
+            }
+            editor.prevPlayTime = curT;
+
+            if (curT >= SONG_FINISH_TIME) {
+                stopEditorPlayback();
+            }
+        }
+
+        function renderEditor() {
+            if (!editor.open) return;
+            const w = editor.viewW;
+            const h = editor.viewH;
+            edCtx.clearRect(0, 0, w, h);
+
+            const { rulerW, boardL, boardW, laneW, playheadY } = getEditorGeom();
+            const minVisibleT = editorYToTime(h + 20, playheadY);
+            const maxVisibleT = editorYToTime(-20, playheadY);
+
+            // Track background
+            edCtx.fillStyle = "#070b18";
+            edCtx.fillRect(boardL, 0, boardW, h);
+
+            // Grid lines (beat/snap or 0.5s)
+            const snap = getEditorSnapSec();
+            const gridStep = snap > 0 ? snap : 0.5;
+            const startIdx = Math.max(0, Math.floor((minVisibleT - editor.beatOffset) / gridStep));
+            const endIdx = Math.ceil((maxVisibleT - editor.beatOffset) / gridStep);
+
+            for (let idx = startIdx; idx <= endIdx; idx++) {
+                const gt = editor.beatOffset + idx * gridStep;
+                if (gt < 0 || gt > SONG_FINISH_TIME) continue;
+                const gy = editorTimeToY(gt, playheadY);
+                const isMajor = snap > 0 ? (idx % 4 === 0) : (idx % 2 === 0);
+
+                edCtx.strokeStyle = isMajor ? "rgba(148, 163, 184, 0.34)" : "rgba(148, 163, 184, 0.12)";
+                edCtx.lineWidth = isMajor ? 1.2 : 1;
+                edCtx.beginPath();
+                edCtx.moveTo(boardL, gy);
+                edCtx.lineTo(boardL + boardW, gy);
+                edCtx.stroke();
+
+                if (isMajor) {
+                    edCtx.fillStyle = "#94a3b8";
+                    edCtx.font = "11px monospace";
+                    edCtx.textAlign = "right";
+                    edCtx.textBaseline = "middle";
+                    edCtx.fillText(gt.toFixed(1) + "s", rulerW - 6, gy);
+                }
+            }
+
+            // Lane dividers & column headers
+            for (let l = 0; l < LANES; l++) {
+                const lx = boardL + l * laneW;
+                if (l > 0) {
+                    edCtx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+                    edCtx.lineWidth = 1;
+                    edCtx.beginPath();
+                    edCtx.moveTo(lx, 0);
+                    edCtx.lineTo(lx, h);
+                    edCtx.stroke();
+                }
+                edCtx.fillStyle = "rgba(15, 23, 42, 0.78)";
+                edCtx.fillRect(lx, playheadY + 6, laneW, h - playheadY - 6);
+                edCtx.fillStyle = LANE_COLORS[l];
+                edCtx.font = "bold 15px monospace";
+                edCtx.textAlign = "center";
+                edCtx.textBaseline = "middle";
+                edCtx.fillText(KEY_LABELS[l], lx + laneW / 2, playheadY + 28);
+            }
+
+            // Playhead line
+            edCtx.strokeStyle = "#facc15";
+            edCtx.lineWidth = 2.5;
+            edCtx.beginPath();
+            edCtx.moveTo(boardL, playheadY);
+            edCtx.lineTo(boardL + boardW, playheadY);
+            edCtx.stroke();
+
+            // Render notes
+            const noteH = 14;
+            const pad = 6;
+            for (let i = 0; i < editor.notes.length; i++) {
+                const n = editor.notes[i];
+                const hy = editorTimeToY(n.time, playheadY);
+                const ty = n.duration > 0 ? editorTimeToY(n.time + n.duration, playheadY) : hy;
+                if (ty > h + 30 || hy < -30) continue;
+
+                const lx = boardL + n.lane * laneW + pad;
+                const nw = laneW - pad * 2;
+                const isSel = editor.selectedUids.has(n.uid);
+                const color = LANE_COLORS[n.lane];
+
+                edCtx.save();
+                if (n.duration > 0) {
+                    const bodyH = Math.max(4, hy - ty);
+                    edCtx.fillStyle = isSel ? "rgba(250, 204, 21, 0.7)" : LANE_GLOW[n.lane] + "0.42)";
+                    edCtx.beginPath();
+                    edCtx.roundRect(lx + nw * 0.16, ty, nw * 0.68, bodyH, 5);
+                    edCtx.fill();
+
+                    // Draggable tail handle
+                    edCtx.fillStyle = isSel ? "#fde047" : "#e2e8f0";
+                    edCtx.beginPath();
+                    edCtx.roundRect(lx + nw * 0.1, ty - 4, nw * 0.8, 8, 3);
+                    edCtx.fill();
+                }
+
+                edCtx.fillStyle = color;
+                if (isSel) {
+                    edCtx.strokeStyle = "#fde047";
+                    edCtx.lineWidth = 2.5;
+                }
+                edCtx.beginPath();
+                edCtx.roundRect(lx, hy - noteH / 2, nw, noteH, 5);
+                edCtx.fill();
+                if (isSel) edCtx.stroke();
+                edCtx.restore();
+            }
+
+            // Render marquee selection box
+            if (editor.marquee) {
+                const mx = Math.min(editor.marquee.x1, editor.marquee.x2);
+                const my = Math.min(editor.marquee.y1, editor.marquee.y2);
+                const mw = Math.abs(editor.marquee.x2 - editor.marquee.x1);
+                const mh = Math.abs(editor.marquee.y2 - editor.marquee.y1);
+                edCtx.save();
+                edCtx.fillStyle = "rgba(56, 189, 248, 0.18)";
+                edCtx.strokeStyle = "#38bdf8";
+                edCtx.lineWidth = 1.5;
+                edCtx.setLineDash([5, 3]);
+                edCtx.fillRect(mx, my, mw, mh);
+                edCtx.strokeRect(mx, my, mw, mh);
+                edCtx.restore();
+            }
+        }
+
+        startBtn.addEventListener("click", () => startGame(false));
+        document.getElementById("btn-rec-undo").addEventListener("click", undoLastRecordedNote);
+        document.getElementById("btn-rec-finish").addEventListener("click", finishRecording);
+        document.getElementById("btn-pause").addEventListener("click", pauseGame);
+        document.getElementById("btn-retry-hud").addEventListener("click", () => startGame(!state.isRecording));
+        document.getElementById("resume-btn").addEventListener("click", resumeGame);
+        document.getElementById("pause-retry-btn").addEventListener("click", () => startGame(!state.isRecording));
+        document.getElementById("pause-menu-btn").addEventListener("click", backToMenu);
+        document.getElementById("res-retry-btn").addEventListener("click", () => startGame(true));
+        document.getElementById("res-menu-btn").addEventListener("click", backToMenu);
+
+        // --- Main Update & Render Loop ---
+        let lastFramePerf = performance.now();
+
+        function update(dt) {
+            for (let i = 0; i < LANES; i++) {
+                state.laneFlash[i] = Math.max(0, state.laneFlash[i] - dt * 5.5);
+            }
+
+            if (state.lastJudge) {
+                state.lastJudge.age += dt;
+                if (state.lastJudge.age > 0.75) state.lastJudge = null;
+            }
+
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vy += 1500 * dt;
+                p.life -= dt * 2.4;
+                if (p.life <= 0) state.particles.splice(i, 1);
+            }
+
+            if (state.mode !== "playing") return;
+
+            state.songTime = getCurrentSongTime();
+            const t = state.songTime;
+
+            if (state.isRecording) {
+                state.holdSparkTimer += dt;
+                if (state.holdSparkTimer >= 0.08) {
+                    state.holdSparkTimer = 0;
+                    for (let l = 0; l < LANES; l++) {
+                        if (state.recActiveHolds[l] !== null && t - state.recActiveHolds[l] >= HOLD_RECORD_MIN_SEC) {
+                            spawnBurst(l, "#facc15", 3);
+                        }
+                    }
+                }
+                if (t >= SONG_FINISH_TIME) {
+                    finishRecording();
+                }
+                return;
+            }
+
+            state.holdSparkTimer += dt;
+            const emitHoldSpark = state.holdSparkTimer >= 0.08;
+            if (emitHoldSpark) state.holdSparkTimer = 0;
+
+            for (let i = 0; i < state.notes.length; i++) {
+                const n = state.notes[i];
+                // Missed head check
+                if (!n.headJudged && !n.missed && t - n.time > WINDOWS.miss) {
+                    n.missed = true;
+                    registerJudgement("miss", null, 0, 0);
+                }
+                // Active hold ticks & auto-complete at tail
+                if (n.holding && !n.holdCompleted) {
+                    if (emitHoldSpark) {
+                        spawnBurst(n.lane, "#facc15", 3);
+                    }
+                    if (t >= n.time + n.duration) {
+                        n.holding = false;
+                        n.holdCompleted = true;
+                        n.hit = true;
+                        playHitTick(true);
+                        registerJudgement("perfect", 0, 150, 1.0);
+                        spawnBurst(n.lane, "#facc15", 10);
+                    }
+                }
+            }
+
+            if (t >= SONG_FINISH_TIME) {
+                finishGame();
+            }
+        }
+
+        function drawRoundedRect(x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, r);
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, viewW, viewH);
+
+            const boardW = getBoardWidth();
+            const boardL = getBoardLeft();
+            const laneW = getLaneWidth();
+            const judgeY = getJudgeY();
+            const scrollSpeed = getScrollPxPerSec();
+
+            // Audio reactive pulse intensity
+            let pulse = 0;
+            if (state.analyserNode && state.freqData && state.mode === "playing" && state.songTime >= 0) {
+                state.analyserNode.getByteFrequencyData(state.freqData);
+                let bass = 0;
+                for (let i = 0; i < 6; i++) bass += state.freqData[i];
+                pulse = (bass / (6 * 255));
+            }
+
+            // Playfield Track Background
+            ctx.fillStyle = "rgba(8, 12, 26, 0.92)";
+            ctx.fillRect(boardL, 0, boardW, viewH);
+
+            // Subtle spectrum bars at top/bottom background
+            if (state.freqData && state.mode === "playing" && state.songTime >= 0) {
+                const bins = 16;
+                const bw = boardW / bins;
+                for (let i = 0; i < bins; i++) {
+                    const v = (state.freqData[i] || 0) / 255;
+                    const bh = v * 90;
+                    ctx.fillStyle = `rgba(56, 189, 248, ${0.06 + v * 0.14})`;
+                    ctx.fillRect(boardL + i * bw, judgeY - bh, bw - 2, bh);
+                }
+            }
+
+            // Lane Key Beams & Dividers
+            for (let l = 0; l < LANES; l++) {
+                const lx = boardL + l * laneW;
+                const active = state.keyDown[l] ? 1.0 : state.laneFlash[l];
+                if (active > 0.01) {
+                    const grad = ctx.createLinearGradient(0, judgeY - 340, 0, judgeY);
+                    grad.addColorStop(0, LANE_GLOW[l] + "0)");
+                    grad.addColorStop(1, LANE_GLOW[l] + (0.34 * active).toFixed(3) + ")");
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(lx, 0, laneW, judgeY);
+                }
+
+                // Divider line
+                if (l > 0) {
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(lx, 0);
+                    ctx.lineTo(lx, viewH);
+                    ctx.stroke();
+                }
+            }
+
+            // Outer Track Borders (with music pulse)
+            ctx.strokeStyle = `rgba(96, 165, 250, ${0.4 + pulse * 0.45})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(boardL, 0);
+            ctx.lineTo(boardL, viewH);
+            ctx.moveTo(boardL + boardW, 0);
+            ctx.lineTo(boardL + boardW, viewH);
+            ctx.stroke();
+
+            // Judgement Line
+            ctx.save();
+            ctx.shadowColor = "#facc15";
+            ctx.shadowBlur = 12 + pulse * 14;
+            ctx.fillStyle = "#f8fafc";
+            ctx.fillRect(boardL, judgeY - 3, boardW, 6);
+            ctx.restore();
+
+            // Receptors (Bottom Key Indicators)
+            for (let l = 0; l < LANES; l++) {
+                const lx = boardL + l * laneW;
+                const pad = 7;
+                const rw = laneW - pad * 2;
+                const rh = 44;
+                const ry = judgeY + 14;
+
+                ctx.fillStyle = state.keyDown[l] ? LANE_GLOW[l] + "0.45)" : "rgba(255,255,255,0.06)";
+                ctx.strokeStyle = state.keyDown[l] ? LANE_COLORS[l] : "rgba(255,255,255,0.28)";
+                ctx.lineWidth = 2;
+                drawRoundedRect(lx + pad, ry, rw, rh, 8);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = state.keyDown[l] ? "#fff" : "#cbd5e1";
+                ctx.font = "bold 18px monospace";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(KEY_LABELS[l], lx + laneW / 2, ry + rh / 2);
+            }
+
+            // Render Notes (when playing or paused)
+            if (state.mode === "playing" || state.mode === "paused") {
+                const t = state.songTime;
+                const noteH = 18;
+                const pad = 6;
+
+                for (let i = 0; i < state.notes.length; i++) {
+                    const n = state.notes[i];
+                    if (n.hit) continue;
+
+                    const headY = judgeY - (n.time - t) * scrollSpeed;
+                    const tailY = n.duration > 0 ? judgeY - (n.time + n.duration - t) * scrollSpeed : headY;
+
+                    if (tailY > viewH + 40) continue;
+                    if (headY < -40) continue;
+
+                    const lx = boardL + n.lane * laneW + pad;
+                    const nw = laneW - pad * 2;
+                    const color = LANE_COLORS[n.lane];
+                    const alpha = n.missed ? 0.35 : 1.0;
+
+                    ctx.save();
+                    ctx.globalAlpha = alpha;
+
+                    // Hold body
+                    if (n.duration > 0) {
+                        const clampedHeadY = n.holding ? Math.min(headY, judgeY) : headY;
+                        const bodyTop = Math.max(-20, tailY);
+                        const bodyH = Math.max(0, clampedHeadY - bodyTop);
+                        if (bodyH > 0) {
+                            ctx.fillStyle = n.holding ? "#fde047" : color;
+                            ctx.globalAlpha = alpha * (n.holding ? 0.72 : 0.42);
+                            drawRoundedRect(lx + nw * 0.14, bodyTop, nw * 0.72, bodyH, 6);
+                            ctx.fill();
+
+                            // Tail cap
+                            ctx.globalAlpha = alpha;
+                            ctx.fillStyle = n.holding ? "#fef08a" : "#e2e8f0";
+                            drawRoundedRect(lx + nw * 0.1, tailY - 5, nw * 0.8, 10, 4);
+                            ctx.fill();
+                        }
+                    }
+
+                    // Note Head (or glowing Hold Anchor while actively held)
+                    if (!n.holding) {
+                        ctx.fillStyle = color;
+                        ctx.shadowColor = color;
+                        ctx.shadowBlur = 10;
+                        drawRoundedRect(lx, headY - noteH / 2, nw, noteH, 6);
+                        ctx.fill();
+
+                        // Inner gloss bar
+                        ctx.shadowBlur = 0;
+                        ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+                        drawRoundedRect(lx + 4, headY - 3, nw - 8, 5, 3);
+                        ctx.fill();
+                    } else {
+                        ctx.fillStyle = "#fde047";
+                        ctx.shadowColor = "#facc15";
+                        ctx.shadowBlur = 14;
+                        drawRoundedRect(lx, judgeY - noteH / 2, nw, noteH, 6);
+                        ctx.fill();
+                    }
+
+                    ctx.restore();
+                }
+
+                // Render Recorded Notes flowing upward in Debug Recording Mode
+                if (state.isRecording) {
+                    for (let i = 0; i < state.recNotes.length; i++) {
+                        const n = state.recNotes[i];
+                        const headY = judgeY - (t - n.time) * scrollSpeed;
+                        const tailY = n.duration > 0 ? judgeY - (t - (n.time + n.duration)) * scrollSpeed : headY;
+                        if (tailY < -40 || headY > viewH + 40) continue;
+
+                        const lx = boardL + n.lane * laneW + pad;
+                        const nw = laneW - pad * 2;
+                        const color = LANE_COLORS[n.lane];
+
+                        ctx.save();
+                        if (n.duration > 0) {
+                            const bodyTop = Math.max(-20, headY);
+                            const bodyBottom = Math.min(judgeY, tailY);
+                            const bodyH = Math.max(0, bodyBottom - bodyTop);
+                            if (bodyH > 0) {
+                                ctx.fillStyle = "rgba(250, 204, 21, 0.55)";
+                                drawRoundedRect(lx + nw * 0.14, bodyTop, nw * 0.72, bodyH, 6);
+                                ctx.fill();
+                            }
+                        }
+                        ctx.fillStyle = color;
+                        drawRoundedRect(lx, headY - noteH / 2, nw, noteH, 6);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+
+                    // Active stretching Hold previews
+                    for (let l = 0; l < LANES; l++) {
+                        const startT = state.recActiveHolds[l];
+                        if (startT === null) continue;
+                        const held = t - startT;
+                        const topY = Math.max(0, judgeY - held * scrollSpeed);
+                        const lx = boardL + l * laneW + pad;
+                        const nw = laneW - pad * 2;
+                        const isHoldNow = held >= HOLD_RECORD_MIN_SEC;
+
+                        ctx.save();
+                        ctx.fillStyle = isHoldNow ? "rgba(250, 204, 21, 0.72)" : "rgba(56, 189, 248, 0.55)";
+                        drawRoundedRect(lx + nw * 0.14, topY, nw * 0.72, Math.max(8, judgeY - topY), 6);
+                        ctx.fill();
+
+                        ctx.fillStyle = isHoldNow ? "#fde047" : "#ffffff";
+                        drawRoundedRect(lx, judgeY - noteH / 2, nw, noteH, 6);
+                        ctx.fill();
+                        if (isHoldNow) {
+                            ctx.font = "bold 11px monospace";
+                            ctx.textAlign = "center";
+                            ctx.fillStyle = "#fde047";
+                            ctx.fillText(`HOLD ${held.toFixed(2)}s`, lx + nw / 2, Math.max(14, topY - 10));
+                        }
+                        ctx.restore();
+                    }
+                }
+
+                // Particles
+                for (let i = 0; i < state.particles.length; i++) {
+                    const p = state.particles[i];
+                    ctx.save();
+                    ctx.translate(p.x - p.size, p.y - p.size);
+                    const a = Math.max(0, p.life * (Math.random() + 1) * 0.5);
+                    ctx.globalAlpha = a;
+                    ctx.rotate(a * p.vy * 0.001);
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.fillRect(0, 0, p.size * 2, p.size * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // Center Combo & Judgement Popup
+                if (state.combo > 0) {
+                    const pop = state.lastJudge ? Math.max(1, 1.18 - state.lastJudge.age * 1.2) : 1;
+                    ctx.save();
+                    ctx.translate(viewW / 2, judgeY * 0.44);
+                    ctx.scale(pop, pop);
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.font = "bold 54px monospace";
+                    ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+                    ctx.shadowColor = "rgba(56, 189, 248, 0.65)";
+                    ctx.shadowBlur = 14;
+                    ctx.fillText(String(state.combo), 0, 0);
+                    ctx.shadowBlur = 0;
+                    ctx.font = "bold 13px sans-serif";
+                    ctx.fillStyle = "#94a3b8";
+                    ctx.fillText("COMBO", 0, 34);
+                    ctx.restore();
+                }
+
+                if (state.lastJudge) {
+                    const j = state.lastJudge;
+                    const alpha = Math.min(1, (0.75 - j.age) * 3);
+                    const scale = 1 + Math.max(0, 0.14 - j.age) * 1.5;
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, alpha);
+                    ctx.translate(viewW / 2, judgeY * 0.58);
+                    ctx.scale(scale, scale);
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.font = "bold 28px 'sung', sans-serif";
+                    ctx.fillStyle = j.color;
+                    ctx.shadowColor = j.color;
+                    ctx.shadowBlur = 10;
+                    ctx.fillText(j.text, 0, 0);
+
+                    if (j.deltaMs !== null) {
+                        ctx.shadowBlur = 0;
+                        ctx.font = "bold 12px monospace";
+                        const tag = j.deltaMs < 0 ? `FAST ${j.deltaMs}ms` : `SLOW +${j.deltaMs}ms`;
+                        ctx.fillStyle = j.deltaMs < 0 ? "#60a5fa" : "#fb923c";
+                        ctx.fillText(tag, 0, 22);
+                    }
+                    ctx.restore();
+                }
+
+                // Lead-in countdown banner
+                if (t < 0) {
+                    const secLeft = Math.ceil(-t);
+                    ctx.save();
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.font = "bold 22px 'kai', sans-serif";
+                    ctx.fillStyle = "#facc15";
+                    ctx.fillText(`準備演奏... ${secLeft}`, viewW / 2, judgeY * 0.34);
+                    ctx.restore();
+                }
+
+                // Top HUD: Progress Bar, Score, Accuracy, Speed
+                const prog = Math.min(1, Math.max(0, t / SONG_FINISH_TIME));
+                ctx.fillStyle = "rgba(255,255,255,0.12)";
+                ctx.fillRect(0, 0, viewW, 5);
+                const progGrad = ctx.createLinearGradient(0, 0, viewW, 0);
+                progGrad.addColorStop(0, "#38bdf8");
+                progGrad.addColorStop(1, "#ef4444");
+                ctx.fillStyle = progGrad;
+                ctx.fillRect(0, 0, viewW * prog, 5);
+
+                if (state.isRecording) {
+                    const holds = state.recNotes.filter(n => n.duration > 0).length;
+                    const taps = state.recNotes.length - holds;
+
+                    ctx.textAlign = "left";
+                    ctx.textBaseline = "top";
+                    ctx.font = "bold 20px monospace";
+                    ctx.fillStyle = "#f87171";
+                    const blink = Math.floor(performance.now() / 400) % 2 === 0 ? "●" : "○";
+                    ctx.fillText(`${blink} REC  ${Math.max(0, t).toFixed(1)}s`, 14, 14);
+
+                    ctx.font = "bold 14px sans-serif";
+                    ctx.fillStyle = "#facc15";
+                    ctx.fillText(`已錄製 ${state.recNotes.length} 顆 (Tap ${taps} / Hold ${holds})`, 14, 40);
+
+                    ctx.font = "12px sans-serif";
+                    ctx.fillStyle = "#cbd5e1";
+                    ctx.fillText(`目標：${DIFF_CONFIG[state.recSaveTarget].label}  |  長按≥0.20s即為Hold`, 14, 62);
+                } else {
+                    const score = Math.round((state.rawPoints / state.maxRawPoints) * 1000000);
+                    const acc = state.judgedCount > 0 ? (state.accSum / state.judgedCount) * 100 : 100;
+
+                    ctx.textAlign = "left";
+                    ctx.textBaseline = "top";
+                    ctx.font = "bold 24px monospace";
+                    ctx.fillStyle = "#fff";
+                    ctx.fillText(String(score).padStart(7, "0"), 14, 14);
+
+                    ctx.font = "bold 14px monospace";
+                    ctx.fillStyle = "#38bdf8";
+                    ctx.fillText(`${acc.toFixed(2)}%`, 14, 42);
+
+                    ctx.font = "12px sans-serif";
+                    ctx.fillStyle = "#cbd5e1";
+                    ctx.fillText(`${DIFF_CONFIG[state.diff].label}  |  速度 ${state.speedMul.toFixed(1)}x`, 14, 62);
+                }
+            }
+        }
+
+        function loop(now) {
+            const dt = Math.min(0.05, Math.max(0, (now - lastFramePerf) / 1000));
+            lastFramePerf = now;
+            if (editor.open) {
+                updateEditor(dt);
+                renderEditor();
+            } else {
+                update(dt);
+                render();
+            }
+            requestAnimationFrame(loop);
+        }
+
+        initAudioAndCharts();
+        requestAnimationFrame(loop);
+    </script>
+</body>
+
+</html>
